@@ -1,0 +1,30 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+# Cargo.lock is intentionally tracked for cross-platform determinism (see docs/adr/rust-determinism-stack.md)
+
+# Local scratch & experiment outputs
+/scratch/
+/runs/
+/out/
+*.tmp
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local environment & secrets (defense in depth)
+.env
+.env.*
+*.pem
+*.key
