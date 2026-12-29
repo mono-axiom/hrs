@@ -3,6 +3,7 @@ members = [
     "crates/hrs-rules",
     "crates/hrs-core",
     "crates/hrs-metrics",
+    "crates/hrs-observer",
     "crates/hrs-cli",
 ]
 resolver = "3"

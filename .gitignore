@@ -2,6 +2,7 @@
 /target/
 **/*.rs.bk
 *.pdb
+/crates/hrs-observer/dist/
 # Cargo.lock is intentionally tracked for cross-platform determinism (see docs/adr/rust-determinism-stack.md)
 
 # Local scratch & experiment outputs

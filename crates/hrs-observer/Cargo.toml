@@ -1,0 +1,55 @@
+[package]
+name = "hrs-observer"
+description = "Read-only 2D incremental debugger, causal DAG focus view, and Fork & Flip Edge sandbox (native desktop + WASM) for mono-axiom/hrs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "hrs_observer"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hrs-observer"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links"] }
+egui = { version = "0.38.1", default-features = false, features = ["default_fonts"] }
+hrs-core.workspace = true
+hrs-metrics.workspace = true
+hrs-rules.workspace = true
+log = "0.4"
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(all(unix, not(target_os = "macos"), not(target_arch = "wasm32")))'.dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["wayland", "x11"] }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+rfd = "0.18"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Blob",
+    "BlobPropertyBag",
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "File",
+    "FileList",
+    "HtmlAnchorElement",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "HtmlInputElement",
+    "Performance",
+    "Url",
+    "Window",
+] }

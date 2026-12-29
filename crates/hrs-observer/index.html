@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HRS Observer — 2D Debugger &amp; Fork Sandbox</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312161c'/%3E%3Cpath d='M9 21L16 9L23 21Z' fill='none' stroke='%237ab9f5' stroke-width='2'/%3E%3Ccircle cx='16' cy='9' r='3' fill='%236ac684'/%3E%3Ccircle cx='9' cy='21' r='3' fill='%237ab9f5'/%3E%3Ccircle cx='23' cy='21' r='3' fill='%23f058be'/%3E%3C/svg%3E">
+  <link data-trunk rel="rust" href="Cargo.toml" data-bin="hrs-observer" data-wasm-opt="0">
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #12161c;
+      color: #d7e0ea;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      position: relative;
+      width: 100dvw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #hrs_observer_canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    #hrs_loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      background-color: #12161c;
+      color: #d7e0ea;
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 1rem;
+      pointer-events: none;
+    }
+
+    #hrs_loading.is-hidden {
+      display: none;
+    }
+
+    #hrs_loading.is-error {
+      color: #ff8e8e;
+      pointer-events: auto;
+    }
+
+    #hrs_loading h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    #hrs_loading p {
+      margin: 0;
+      max-width: 34rem;
+      color: #9aa8b8;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="hrs_observer_canvas" aria-label="HRS 2D Hypergraph Observer Canvas"></canvas>
+    <div id="hrs_loading" role="status" aria-live="polite">
+      <h1>HRS Observer</h1>
+      <p id="hrs_loading_msg">Loading HRS Observer (WebAssembly)...</p>
+    </div>
+  </main>
+</body>
+</html>
