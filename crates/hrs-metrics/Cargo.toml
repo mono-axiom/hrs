@@ -1,0 +1,14 @@
+[package]
+name = "hrs-metrics"
+description = "Read-only graph metrics, 1-WL hashing, snapshot diff, and stress experiments A-D for mono-axiom/hrs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+hrs-core.workspace = true
+hrs-rules.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -1,6 +1,6 @@
 [package]
 name = "hrs-cli"
-description = "Thin headless CLI entry point for mono-axiom/hrs Phase 1.1."
+description = "Thin headless CLI entry point for mono-axiom/hrs."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,6 +14,7 @@ path = "src/main.rs"
 [dependencies]
 clap.workspace = true
 hrs-core.workspace = true
+hrs-metrics.workspace = true
 hrs-rules.workspace = true
 serde.workspace = true
 serde_json.workspace = true
