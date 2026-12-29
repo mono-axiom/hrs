@@ -13,6 +13,7 @@
 - [docs/WHITEPAPER.md](docs/WHITEPAPER.md) — 技術規格白皮書定案版（`v1.0-frozen`）
 - [docs/adr/README.md](docs/adr/README.md) — 架構決策紀錄索引（10 份無流水號 `kebab-case` ADR）
 - [AGENTS.md](AGENTS.md) — 憲法不變量（`INV-01 ~ INV-06`）、Crate 單向相依邊界與開發規範
+- [docs/RESEARCH_NOTES.md](docs/RESEARCH_NOTES.md) — 外部生態調研、理論脈絡與 Phase 2.0 候選探針備忘（非規範性背景參考）
 
 ## 授權條款（License）
 
