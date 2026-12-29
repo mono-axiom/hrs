@@ -1,0 +1,236 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Rust / WASM / Purity / Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update || rustup show active-toolchain
+
+      - name: Verify toolchain matches rust-toolchain.toml
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, sys
+          with open("rust-toolchain.toml", "r", encoding="utf-8") as f:
+              text = f.read()
+          m = re.search(r'^\s*channel\s*=\s*"([^"]+)"', text, re.MULTILINE)
+          if not m:
+              sys.exit("error: could not find channel in rust-toolchain.toml")
+          expected = m.group(1)
+          rustc_ver = subprocess.check_output(["rustc", "--version"], text=True).strip()
+          print(f"rust-toolchain.toml channel: {expected}")
+          print(f"rustc --version: {rustc_ver}")
+          if expected not in rustc_ver:
+              sys.exit(f"error: rustc version '{rustc_ver}' does not match pinned '{expected}'")
+          targets = subprocess.check_output(["rustup", "target", "list", "--installed"], text=True)
+          if "wasm32-unknown-unknown" not in targets.split():
+              sys.exit("error: wasm32-unknown-unknown target is not installed")
+          PY
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (all targets, deny warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test workspace
+        run: cargo test --workspace
+
+      - name: Check WASM target build purity
+        run: cargo check -p hrs-rules -p hrs-core -p hrs-metrics --target wasm32-unknown-unknown
+
+      - name: Static purity and Cargo DAG audit
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+
+          def strip_rust_comments_and_strings(src: str) -> str:
+              out = []
+              i = 0
+              n = len(src)
+              while i < n:
+                  c = src[i]
+                  nxt = src[i + 1] if i + 1 < n else ""
+                  # Line comment
+                  if c == "/" and nxt == "/":
+                      i += 2
+                      while i < n and src[i] != "\n":
+                          i += 1
+                      continue
+                  # Nested block comment
+                  if c == "/" and nxt == "*":
+                      depth = 1
+                      i += 2
+                      while i < n and depth > 0:
+                          if i + 1 < n and src[i] == "/" and src[i + 1] == "*":
+                              depth += 1
+                              i += 2
+                          elif i + 1 < n and src[i] == "*" and src[i + 1] == "/":
+                              depth -= 1
+                              i += 2
+                          else:
+                              if src[i] == "\n":
+                                  out.append("\n")
+                              i += 1
+                      out.append(" ")
+                      continue
+                  # Raw string (r"...", r#"..."#, br"...", br#"..."#)
+                  raw_start = None
+                  if c == "r" and (nxt == '"' or nxt == "#"):
+                      raw_start = i + 1
+                  elif c == "b" and nxt == "r" and i + 2 < n and (src[i + 2] == '"' or src[i + 2] == "#"):
+                      raw_start = i + 2
+                  if raw_start is not None:
+                      j = raw_start
+                      hashes = 0
+                      while j < n and src[j] == "#":
+                          hashes += 1
+                          j += 1
+                      if j < n and src[j] == '"':
+                          end_delim = '"' + ("#" * hashes)
+                          j += 1
+                          pos = src.find(end_delim, j)
+                          if pos == -1:
+                              break
+                          out.append("\n" * src[i:pos + len(end_delim)].count("\n"))
+                          out.append(" ")
+                          i = pos + len(end_delim)
+                          continue
+                  # Byte string or normal string
+                  if c == '"' or (c == "b" and nxt == '"'):
+                      i += 2 if c == "b" else 1
+                      while i < n:
+                          if src[i] == "\\":
+                              i += 2
+                              continue
+                          if src[i] == '"':
+                              i += 1
+                              break
+                          if src[i] == "\n":
+                              out.append("\n")
+                          i += 1
+                      out.append(" ")
+                      continue
+                  # Char literal (avoid stripping Rust lifetimes like 'a)
+                  if c == "'":
+                      if nxt == "\\":
+                          end_q = src.find("'", i + 2)
+                          if end_q != -1 and end_q - i <= 10:
+                              out.append(" ")
+                              i = end_q + 1
+                              continue
+                      elif i + 2 < n and src[i + 2] == "'":
+                          out.append(" ")
+                          i += 3
+                          continue
+                  out.append(c)
+                  i += 1
+              return "".join(out)
+
+          common_forbidden = [
+              (r"\bstd::time\b", "std::time"),
+              (r"\bstd::fs\b", "std::fs"),
+              (r"\bstd::env\b", "std::env"),
+              (r"\bHashMap\b", "HashMap"),
+              (r"\bHashSet\b", "HashSet"),
+              (r"\bRandomState\b", "RandomState"),
+              (r"\bunsafe\b", "unsafe"),
+          ]
+          core_extra = [
+              (r"\bf32\b", "f32"),
+              (r"\bf64\b", "f64"),
+          ]
+
+          violations = []
+          for crate, patterns in [
+              ("hrs-rules", common_forbidden),
+              ("hrs-core", common_forbidden + core_extra),
+              ("hrs-metrics", common_forbidden),
+          ]:
+              src_dir = os.path.join("crates", crate, "src")
+              for root, _, files in os.walk(src_dir):
+                  for name in sorted(files):
+                      if not name.endswith(".rs"):
+                          continue
+                      path = os.path.join(root, name)
+                      with open(path, "r", encoding="utf-8") as f:
+                          cleaned = strip_rust_comments_and_strings(f.read())
+                      for regex, label in patterns:
+                          if re.search(regex, cleaned):
+                              violations.append(f"{path}: forbidden token '{label}'")
+
+          # Cargo workspace DAG audit
+          meta = json.loads(subprocess.check_output(
+              ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+              text=True,
+          ))
+          ws_names = {pkg["name"] for pkg in meta["packages"]}
+          allowed = {
+              "hrs-rules": set(),
+              "hrs-core": {"hrs-rules"},
+              "hrs-metrics": {"hrs-rules", "hrs-core"},
+          }
+          for pkg in meta["packages"]:
+              name = pkg["name"]
+              if name not in allowed:
+                  continue
+              internal_deps = {
+                  dep["name"]
+                  for dep in pkg["dependencies"]
+                  if dep["name"] in ws_names and dep.get("kind") != "dev"
+              }
+              extra = internal_deps - allowed[name]
+              if extra:
+                  violations.append(f"{name}: disallowed internal deps {sorted(extra)}")
+
+          if violations:
+              print("Static purity / Cargo DAG violations:")
+              for v in violations:
+                  print("  -", v)
+              sys.exit(1)
+          print("Static purity and Cargo DAG checks passed.")
+          PY
+
+      - name: UTF-8 (no BOM) and LF line-ending check
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys
+          files = [f for f in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0") if f]
+          bad = []
+          for raw in files:
+              path = raw.decode("utf-8")
+              with open(path, "rb") as f:
+                  data = f.read()
+              try:
+                  data.decode("utf-8")
+              except UnicodeDecodeError:
+                  bad.append((path, "invalid UTF-8"))
+              if data.startswith(b"\xef\xbb\xbf"):
+                  bad.append((path, "UTF-8 BOM"))
+              if b"\r" in data:
+                  bad.append((path, "CR/CRLF line ending"))
+              if data and not data.endswith(b"\n"):
+                  bad.append((path, "missing trailing LF"))
+          if bad:
+              for path, reason in bad:
+                  print(f"hygiene error: {path}: {reason}")
+              sys.exit(1)
+          print(f"Checked {len(files)} tracked files: UTF-8 (no BOM) and LF OK.")
+          PY

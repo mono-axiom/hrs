@@ -10,15 +10,12 @@ use hrs_core::{
     DEFAULT_SLIDING_WINDOW_CAPACITY, EngineConfig, ExecutionMode, RatioU64, RetentionMode,
     RunSummary, SafetyLimits, Universe, UniverseSnapshot, UpdatePolicy,
 };
+use hrs_metrics::{MetricsConfig, TrackKind, diff_snapshots, run_experiment_suite};
 use hrs_rules::{CompiledRule, CompiledSeedGraph, RuleSpec, SeedGraphSpec, parse_hex_u64};
 use serde::Serialize;
 
 #[derive(Debug, Parser)]
-#[command(
-    name = "hrs-cli",
-    version,
-    about = "Headless CLI for mono-axiom/hrs Phase 1.1"
-)]
+#[command(name = "hrs-cli", version, about = "Headless CLI for mono-axiom/hrs")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -32,6 +29,11 @@ enum Commands {
     Run(RunArgs),
     /// Resume a universe from a saved snapshot JSON for additional steps.
     Resume(ResumeArgs),
+    /// Run Experiments A-D, causal_drift_test, and Stage 2 scoring, emitting structured JSON.
+    #[command(visible_alias = "experiments")]
+    Probe(ProbeArgs),
+    /// Compare two universe snapshots (FR-08 edge multiset symmetric diff and degree TVD).
+    Diff(DiffArgs),
 }
 
 #[derive(Debug, Args)]
@@ -130,6 +132,65 @@ struct ResumeArgs {
     summary_json: bool,
 }
 
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum TrackArg {
+    Conservative,
+    BoundedExpanding,
+}
+
+impl From<TrackArg> for TrackKind {
+    fn from(value: TrackArg) -> Self {
+        match value {
+            TrackArg::Conservative => Self::Conservative,
+            TrackArg::BoundedExpanding => Self::BoundedExpanding,
+        }
+    }
+}
+
+#[derive(Debug, Args)]
+struct ProbeArgs {
+    #[arg(long)]
+    rule: PathBuf,
+    #[arg(long)]
+    seed: PathBuf,
+    #[arg(long, value_enum)]
+    track: TrackArg,
+    #[arg(long)]
+    config: Option<PathBuf>,
+    #[arg(long, value_enum, default_value_t = RetentionArg::MetricsOnly)]
+    retention: RetentionArg,
+    #[arg(long, default_value_t = DEFAULT_SLIDING_WINDOW_CAPACITY)]
+    window_size: u64,
+    #[arg(long)]
+    e_warm: Option<u64>,
+    #[arg(long)]
+    e_hard: Option<u64>,
+    #[arg(long)]
+    hub_min_edges: Option<u64>,
+    #[arg(long)]
+    max_hub_ratio_num: Option<u64>,
+    #[arg(long)]
+    max_hub_ratio_den: Option<u64>,
+    #[arg(long)]
+    max_backtrack_steps: Option<u64>,
+    #[arg(long)]
+    max_candidates: Option<u64>,
+    #[arg(long)]
+    max_full_event_log: Option<u64>,
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
+
+#[derive(Debug, Args)]
+struct DiffArgs {
+    #[arg(long, alias = "a")]
+    base: PathBuf,
+    #[arg(long, alias = "b")]
+    target: PathBuf,
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
+
 #[derive(Debug, Serialize)]
 struct ValidationOutput {
     valid: bool,
@@ -159,6 +220,8 @@ fn execute(cli: Cli) -> Result<(), String> {
         Commands::Validate(args) => cmd_validate(args),
         Commands::Run(args) => cmd_run(args),
         Commands::Resume(args) => cmd_resume(args),
+        Commands::Probe(args) => cmd_probe(args),
+        Commands::Diff(args) => cmd_diff(args),
     }
 }
 
@@ -207,33 +270,15 @@ fn cmd_run(args: RunArgs) -> Result<(), String> {
     };
 
     let retention_mode = build_retention(args.retention, args.window_size);
-    let mut limits = SafetyLimits::default();
-    if let Some(v) = args.e_hard {
-        limits.e_hard = v;
-    }
-    if let Some(v) = args.hub_min_edges {
-        limits.hub_min_edges = v;
-    }
-    match (args.max_hub_ratio_num, args.max_hub_ratio_den) {
-        (Some(num), Some(den)) => {
-            limits.max_hub_ratio = RatioU64::new(num, den).map_err(|e| e.to_string())?;
-        }
-        (None, None) => {}
-        _ => {
-            return Err(
-                "specify both --max-hub-ratio-num and --max-hub-ratio-den together".to_owned(),
-            );
-        }
-    }
-    if let Some(v) = args.max_backtrack_steps {
-        limits.max_backtrack_steps = v;
-    }
-    if let Some(v) = args.max_candidates {
-        limits.max_candidates_per_step = v;
-    }
-    if let Some(v) = args.max_full_event_log {
-        limits.max_full_event_log = v;
-    }
+    let limits = build_limits(
+        args.e_hard,
+        args.hub_min_edges,
+        args.max_hub_ratio_num,
+        args.max_hub_ratio_den,
+        args.max_backtrack_steps,
+        args.max_candidates,
+        args.max_full_event_log,
+    )?;
 
     let config = EngineConfig {
         execution_mode: args.mode.into(),
@@ -264,6 +309,42 @@ fn cmd_resume(args: ResumeArgs) -> Result<(), String> {
         args.include_history,
         args.summary_json,
     )
+}
+
+fn cmd_probe(args: ProbeArgs) -> Result<(), String> {
+    let rule = load_rule(&args.rule)?;
+    let seed = load_seed(&args.seed)?;
+    let track: TrackKind = args.track.into();
+    let retention_mode = build_retention(args.retention, args.window_size);
+    let limits = build_limits(
+        args.e_hard,
+        args.hub_min_edges,
+        args.max_hub_ratio_num,
+        args.max_hub_ratio_den,
+        args.max_backtrack_steps,
+        args.max_candidates,
+        args.max_full_event_log,
+    )?;
+    let mut config = match args.config {
+        Some(path) => load_metrics_config(&path)?,
+        None => MetricsConfig::default(),
+    };
+    if let Some(e_warm) = args.e_warm {
+        config.e_warm = e_warm;
+    }
+
+    let report = run_experiment_suite(&rule, &seed, track, limits, retention_mode, &config)
+        .map_err(|e| e.to_string())?;
+    let json = report.to_pretty_json_lf().map_err(|e| e.to_string())?;
+    emit_json_lf(&json, args.out)
+}
+
+fn cmd_diff(args: DiffArgs) -> Result<(), String> {
+    let base = load_snapshot(&args.base)?;
+    let target = load_snapshot(&args.target)?;
+    let report = diff_snapshots(&base, &target).map_err(|e| e.to_string())?;
+    let json = report.to_pretty_json_lf().map_err(|e| e.to_string())?;
+    emit_json_lf(&json, args.out)
 }
 
 fn finish_run(
@@ -302,6 +383,46 @@ fn finish_run(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
+fn build_limits(
+    e_hard: Option<u64>,
+    hub_min_edges: Option<u64>,
+    max_hub_ratio_num: Option<u64>,
+    max_hub_ratio_den: Option<u64>,
+    max_backtrack_steps: Option<u64>,
+    max_candidates: Option<u64>,
+    max_full_event_log: Option<u64>,
+) -> Result<SafetyLimits, String> {
+    let mut limits = SafetyLimits::default();
+    if let Some(v) = e_hard {
+        limits.e_hard = v;
+    }
+    if let Some(v) = hub_min_edges {
+        limits.hub_min_edges = v;
+    }
+    match (max_hub_ratio_num, max_hub_ratio_den) {
+        (Some(num), Some(den)) => {
+            limits.max_hub_ratio = RatioU64::new(num, den).map_err(|e| e.to_string())?;
+        }
+        (None, None) => {}
+        _ => {
+            return Err(
+                "specify both --max-hub-ratio-num and --max-hub-ratio-den together".to_owned(),
+            );
+        }
+    }
+    if let Some(v) = max_backtrack_steps {
+        limits.max_backtrack_steps = v;
+    }
+    if let Some(v) = max_candidates {
+        limits.max_candidates_per_step = v;
+    }
+    if let Some(v) = max_full_event_log {
+        limits.max_full_event_log = v;
+    }
+    Ok(limits)
+}
+
 fn build_retention(arg: RetentionArg, window_size: u64) -> RetentionMode {
     match arg {
         RetentionArg::MetricsOnly => RetentionMode::MetricsOnly,
@@ -337,19 +458,39 @@ fn load_seed(path: &PathBuf) -> Result<CompiledSeedGraph, String> {
         .map_err(|e| format!("invalid seed {}: {e}", path.display()))
 }
 
+fn load_metrics_config(path: &PathBuf) -> Result<MetricsConfig, String> {
+    let raw =
+        fs::read_to_string(path).map_err(|e| format!("failed to read {}: {e}", path.display()))?;
+    MetricsConfig::from_json_str(&raw)
+        .map_err(|e| format!("invalid metrics config {}: {e}", path.display()))
+}
+
+fn load_snapshot(path: &PathBuf) -> Result<UniverseSnapshot, String> {
+    let raw =
+        fs::read_to_string(path).map_err(|e| format!("failed to read {}: {e}", path.display()))?;
+    UniverseSnapshot::from_json_str(&raw)
+        .map_err(|e| format!("invalid snapshot {}: {e}", path.display()))
+}
+
 fn load_snapshot_universe(
     path: &PathBuf,
     retention_override: Option<RetentionMode>,
 ) -> Result<Universe, String> {
-    let raw =
-        fs::read_to_string(path).map_err(|e| format!("failed to read {}: {e}", path.display()))?;
-    let snapshot = UniverseSnapshot::from_json_str(&raw)
-        .map_err(|e| format!("invalid snapshot {}: {e}", path.display()))?;
+    let snapshot = load_snapshot(path)?;
     match retention_override {
         Some(mode) => Universe::from_snapshot_with_retention(snapshot, mode),
         None => Universe::from_snapshot(snapshot),
     }
     .map_err(|e| format!("failed to load snapshot {}: {e}", path.display()))
+}
+
+fn emit_json_lf(json: &str, out_path: Option<PathBuf>) -> Result<(), String> {
+    if let Some(path) = out_path {
+        fs::write(&path, json).map_err(|e| format!("failed to write {}: {e}", path.display()))
+    } else {
+        print!("{json}");
+        Ok(())
+    }
 }
 
 fn to_pretty_json_lf<T: Serialize>(value: &T) -> Result<String, String> {
