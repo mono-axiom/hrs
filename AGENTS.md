@@ -34,7 +34,7 @@
 | `hrs-core` | `hrs-rules` | 同上靜態禁令＋禁浮點與 `usize` 雜湊／序列化；區分修改 API 與唯讀 API；`EdgeLimitReached` 保持中性；單事件依宣告序分配新 ID。 |
 | `hrs-metrics` | `hrs-rules`, `hrs-core` | 唯讀存取；`f64` 固定加總序、BFS 抽樣用獨立 `SplitMix64`；膨脹軌光錐僅於分岔前共用節點空間量測；相容 `MetricsOnly`／自迴圈／重邊／多分量。 |
 | `hrs-search` | `hrs-rules`, `hrs-core`, `hrs-metrics` | 雙軌獨立評分與排行；同步標準型＋反向對偶去重；區分 `NoInitialMatch` 與 `FrozenEarly`；結果按 `(total_score desc, canonical_rule_key asc)` 確定排序。 |
-| `hrs-observer` | `hrs-rules`, `hrs-core`, `hrs-metrics` | **禁依賴 `hrs-search`**（Rule Atlas 僅經 JSON 載入）；微擾用私有 `NodeId` 雜湊；膨脹軌分岔禁盲目以原始 `NodeId` 疊圖；僅於暫停時透過複製雙副本分岔擾動。 |
+| `hrs-observer` | `hrs-rules`, `hrs-core`, `hrs-metrics` | **禁依賴 `hrs-search`**（Rule Atlas 僅經 JSON 載入）；維持原生桌面 ＋ `wasm32-unknown-unknown` 雙目標（以薄平台抽象隔離原生 `std::fs` 與 Web File API）；微擾用私有 `NodeId` 雜湊；膨脹軌分岔禁盲目以原始 `NodeId` 疊圖；僅於暫停時透過複製雙副本分岔擾動。 |
 | `hrs-cli` | 全部（按需） | 集中承接無頭 CLI 之檔案、組態、時鐘與環境變數 I/O（GUI 互動讀寫與幀計時歸 `hrs-observer`）。 |
 
 ## 4. ADR 命名與引用規則

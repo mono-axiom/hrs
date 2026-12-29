@@ -22,4 +22,4 @@
 | [canonical-rule-dedup](canonical-rule-dedup.md) | `OQ-07` | `accepted` | 2026-12-26 | 同步標準型＋反向對偶去重與嚴格恆等判定；區分 `NoInitialMatch`／`FrozenEarly`，標準籽圖反向封閉並標註 $R^{\text{rev}}$。 |
 | [verification-thresholds-scoring](verification-thresholds-scoring.md) | `OQ-08` | `accepted` | 2026-12-26 | 標準平衡檔位、參數化爆炸判別、實驗 A–D 操作定義、Stage 2 權重與公式、`causal-logic-candidate`、效能基準與 Phase 1.3 出閘／退場。 |
 | [observer-projection-sandbox](observer-projection-sandbox.md) | `OQ-09` | `accepted` | 2026-12-26 | 2D 增量穩定投影＋因果 DAG 焦點視窗＋分岔沙盒（含膨脹軌視覺隔離、私有雜湊定位備援、自迴圈容錯與 $R^{\text{rev}}$ 重啟）。 |
-| [rust-determinism-stack](rust-determinism-stack.md) | `OQ-10` | `accepted` | 2026-12-26 | 6-Crate 全 Rust Workspace（`eframe/egui`）、Clippy 靜態隔離、`SplitMix64` 位元級核心確定性、JSON／CSV 契約與 `MIT OR Apache-2.0`。 |
+| [rust-determinism-stack](rust-determinism-stack.md) | `OQ-10` | `accepted` | 2026-12-26 | 6-Crate 全 Rust Workspace（`eframe/egui` 原生＋WASM 雙目標）、Clippy 靜態隔離、`SplitMix64` 位元級核心確定性、JSON／CSV 契約與 `MIT OR Apache-2.0`。 |

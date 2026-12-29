@@ -113,7 +113,7 @@ flowchart LR
     core["hrs-core\n(純整數・零 I/O)"]
     metrics["hrs-metrics\n(唯讀指標與探針)"]
     search["hrs-search\n(枚舉與三層漏斗)"]
-    observer["hrs-observer\n(eframe/egui 2D)"]
+    observer["hrs-observer\n(eframe/egui 2D・Native/WASM)"]
     cli["hrs-cli\n(I/O 組裝入口)"]
 
     core --> rules
@@ -138,7 +138,7 @@ flowchart LR
 | **`hrs-core`** | 多重邊狀態、增量匹配、`Oldest-First`／`SeededRandom`、三段因果留存、安全煞車與讀寫分離 API。 | 僅 `hrs-rules`；**禁**浮點、`usize` 雜湊／序列化、`std::time`／`std::fs`／`std::env`／`HashMap`／`HashSet`；保留 WASM 可編譯純淨度。 |
 | **`hrs-metrics`** | 透過唯讀介面計算 $d_{\text{eff}}$、光錐、拓撲缺陷、TVD、3 輪 1-WL 簽名與實驗 A–D。 | 僅 `hrs-rules`、`hrs-core`；BFS 抽樣用獨立 `SplitMix64`；`f64` 固定加總序。 |
 | **`hrs-search`** | 雙軌簽名生成、同步標準型／反向對偶去重、多籽圖三層過濾漏斗與雙軌獨立排行榜／Rule Atlas 輸出。 | `hrs-rules`、`hrs-core`、`hrs-metrics`；平行執行須確保輸出按 `(total_score desc, canonical_rule_key asc)` 確定排序。 |
-| **`hrs-observer`** | 原生 `eframe/egui` 2D 增量穩定投影、因果 DAG 焦點視圖與分岔實驗沙盒（**僅透過 JSON 讀取 Rule Atlas**）。 | `hrs-rules`、`hrs-core`、`hrs-metrics`（**禁依賴 `hrs-search`**）；布局層僅持唯讀參照或快照；微擾用私有 `NodeId` 雜湊。 |
+| **`hrs-observer`** | `eframe/egui` 2D 增量穩定投影、因果 DAG 焦點視圖與分岔實驗沙盒（原生桌面 ＋ `wasm32-unknown-unknown` 瀏覽器雙目標；**僅透過 JSON 讀取 Rule Atlas**）。 | `hrs-rules`、`hrs-core`、`hrs-metrics`（**禁依賴 `hrs-search`**）；布局層僅持唯讀參照或快照；微擾用私有 `NodeId` 雜湊；以薄平台抽象隔離原生 `std::fs` 與 Web File API。 |
 | **`hrs-cli`** | 薄 CLI／啟動入口，集中承接無頭 CLI 之檔案、組態、時鐘與環境變數 I/O（GUI 互動讀寫與幀計時歸 `hrs-observer`）。 | 可組裝上述所有 crate。 |
 
 > **註：** `eframe/egui` 預設字型不含繁體中文字形，v0.1 `hrs-observer` 介面初期採精簡英文技術術語，或預留載入／內建 CJK 字型資源，避免缺字方塊。
@@ -159,7 +159,7 @@ flowchart LR
 | **FR-08** | 快照保存、載入與比較 | JSON 快照一律保存存活邊 `birth_depth`、來源標記、ID 游標與 `CausalDagStats`（日誌視窗可選）；支援匯出邊多重集對稱差與度數分布差異摘要。 | Phase 1.1–1.2 |
 | **FR-09** | 四大壓力實驗套件 | 內建一鍵執行之實驗 A（流形維度）、B（光錐）、C（拓撲缺陷，相容 `MetricsOnly`）、D（樞紐與短週期耐壓），輸出結構化 JSON 報告。 | Phase 1.2 |
 | **FR-10** | 雙軌規則枚舉漏斗 | 依雙軌簽名池（[single-rule-binary-arity](adr/single-rule-binary-arity.md)）執行同步標準型＋反向對偶去重（[canonical-rule-dedup](adr/canonical-rule-dedup.md)）、反向封閉籽圖套件快篩、Stage 2 獨立排行與 `causal-logic-candidate` 標註，輸出 JSON Rule Atlas 與 CSV 排行榜。 | Phase 1.3 |
-| **FR-11** | 唯讀 2D 除錯器與分岔沙盒 | 呈現熱啟動 2D 增量投影（弧線重邊、小迴環自迴圈、外圍孤點停靠區、多連通分量向心約束）、近期焦點因果 DAG 視圖、即時指標面板與「分岔光錐實驗（Fork & Flip）」沙盒；支援載入 Rule Atlas 並以 $R^{\text{rev}}$ 重新初始化宇宙（[observer-projection-sandbox](adr/observer-projection-sandbox.md)）。 | Phase 1.2 |
+| **FR-11** | 唯讀 2D 除錯器與分岔沙盒 | 採 `eframe/egui` 原生桌面 ＋ WASM 瀏覽器預覽雙目標，呈現熱啟動 2D 增量投影（弧線重邊、小迴環自迴圈、外圍孤點停靠區、多連通分量向心約束）、近期焦點因果 DAG 視圖、即時指標面板與「分岔光錐實驗（Fork & Flip）」沙盒；支援載入 Rule Atlas 並以 $R^{\text{rev}}$ 重新初始化宇宙（[observer-projection-sandbox](adr/observer-projection-sandbox.md)）。 | Phase 1.2 |
 
 ---
 
@@ -170,7 +170,7 @@ flowchart LR
 * **NFR-03｜資源可控與防掛死：** 任何病態規則皆受 `E_hard = 20,000`、`max_hub_ratio = 0.20`（`alive_edges >= 100`）、`max_backtrack_steps = 50,000`、`max_candidates_per_step = 50,000` 與 `max_full_event_log = 200,000` 護欄保護，必於可預測預算內優雅截停。
 * **NFR-04｜參考硬體效能基準（非 CI 硬失敗紅線）：** 於現代 8 核桌面 CPU 並採規則層級確定性平行執行時：
   * 首輪單軌 Stage 1 快篩壁鐘目標 **`<= 5 分鐘`**（單規則 × 單籽圖 200 批中位耗時 **`< 50 ms`**）。
-  * `hrs-observer` 於 **`2,000` 活躍邊**規模下預設檢視 UI 渲染與操作回應 **`>= 30 FPS`**（`> 5,000` 邊允許於唯讀視覺端自動降低布局迭代頻率，嚴守 `INV-05`）。
+  * `hrs-observer` 原生桌面建置於 **`2,000` 活躍邊**規模下預設檢視 UI 渲染與操作回應 **`>= 30 FPS`**；WASM 瀏覽器預覽共用相同每幀迭代預算與 `> 5,000` 邊唯讀視覺端節流護欄（嚴守 `INV-05`）。
 * **NFR-05｜可審計純文字格式契約：** 規則、快照、實驗報告與 Rule Atlas 採固定鍵序 UTF-8／LF JSON（排行榜另出 CSV），小數點固定為 `.`，強制含 SemVer `schema_version`（主版本不相容直接報錯拒絕）；`u64` 全範圍種子與 1-WL 雜湊一律序列化為字串（如 `"0x0000000000000001"`）以防 JS 工具超過 $2^{53}-1$ 失真。
 * **NFR-06｜長遠擴充相容性：** 對外邊與規則契約一律採用有序節點陣列與顯式 `arity` 欄位，使 Phase 2 可無痛擴展至 3 元超邊與動態粗粒化壓縮層；下游 `hrs-metrics` 與 `hrs-observer` 容許自迴圈、平行重邊與多連通分量。
 
@@ -237,7 +237,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | **Phase 1.0｜憲法凍結** | 定案版 `WHITEPAPER.md (v1.0-frozen)`、10 份無流水號 `docs/adr/<slug>.md`、`docs/adr/README.md` 索引、`AGENTS.md` 規範檔 | `OQ-01 ~ OQ-10` 全數拍板；無任何未決占位標記、無流水號引用、跨題一致性驗證通過且無實作程式碼混入。 | **已完成（M0）** |
 | **Phase 1.1｜無頭核心** | `hrs-rules`、`hrs-core`、確定性測試與基礎 CLI | 通過 `FR-01 ~ FR-07`、快照基礎（`FR-08`）與 `NFR-01 ~ NFR-03`；`2→4` 主回歸基準（固定 `injective = true`）、`injective = false` 次要對照測試與守恆範例皆可跨模式位元一致重播；增量匹配與全圖基準完全一致；Clippy 靜態隔離通過。 | 待啟動 |
-| **Phase 1.2｜探針與除錯器** | `hrs-metrics`、四大壓力實驗、`hrs-observer`（`eframe/egui` 2D＋DAG＋分岔沙盒） | 一鍵輸出實驗 A–D 結構化 JSON 報告；除錯器滿足平行重邊弧線、自迴圈小迴環、膨脹軌分岔隔離與私有雜湊定位備援，不影響核心重播雜湊；通過 Cargo 單向依賴檢查（`hrs-observer` 不依賴 `hrs-search`）。 | 待啟動 |
+| **Phase 1.2｜探針與除錯器** | `hrs-metrics`、四大壓力實驗、`hrs-observer`（`eframe/egui` 原生桌面 ＋ `wasm32-unknown-unknown` 瀏覽器預覽雙目標，含 2D＋DAG＋分岔沙盒） | 一鍵輸出實驗 A–D 結構化 JSON 報告；除錯器滿足平行重邊弧線、自迴圈小迴環、膨脹軌分岔隔離與私有雜湊定位備援，不影響核心重播雜湊；通過 `wasm32-unknown-unknown` 建置驗證與 Cargo 單向依賴檢查（`hrs-observer` 不依賴 `hrs-search`）。 | 待啟動 |
 | **Phase 1.3｜規則淘金** | `hrs-search`、雙軌三層過濾漏斗、Rule Atlas（JSON）與排行榜（CSV） | 每軌匯出前 `10–30` 條，雙軌**合計至少 `3` 條**（不設單軌配額）完成 A–D 量測、通過硬性條件（實驗 D 無失控／樞紐／短循環；實驗 B 非瞬時全圖污染）並經人工策展確認。若主池加全部後備池仍不足 `3` 條，輸出完整淘汰分布診斷報告交人工決策（禁私下放寬門檻或無限補篩）。 | 待啟動 |
 | **Phase 2.0｜預留擴充（不在 v0.1 內）** | 3 元超邊、動態粗粒化壓縮、3D 投影視角、受限無特權玩家介入介面、Multiway Graph 檢視器、依標籤轉軌拓撲邏輯玩法 | 僅於 Phase 1.3 出閘並經人工確認候選宇宙具遊戲潛力後啟動。 | 延後 |
 

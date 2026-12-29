@@ -15,7 +15,7 @@ supersedes: null
 
 ## 決策內容（Decision）
 
-1. **技術棧**：採用 **全 Rust 單一 Cargo Workspace**，除錯器採用原生桌面 **`eframe/egui`**（2D Canvas 直繪，零跨語言橋接，並保持核心可編譯至 WASM 之純淨度）。
+1. **技術棧**：採用 **全 Rust 單一 Cargo Workspace**，除錯器採用 **`eframe/egui` 雙目標（原生桌面 ＋ `wasm32-unknown-unknown` 瀏覽器 WebAssembly 預覽）**，2D Canvas 直繪、零跨語言橋接，可於雲端 Remote Agents 無頭環境透過本機 HTTP 伺服器進行 Live App Preview，無須仰賴本機運算資源。
 2. **跨平台確定性**：`hrs-core` 強制跨作業系統（Windows／Linux／macOS）與跨 CPU 架構（x86_64／ARM64）**位元級完全一致**；`hrs-metrics` 採明確浮點容差比對。
 3. **純文字序列化格式（`NFR-05`）**：規則、快照、實驗報告與 Rule Atlas 統一採結構化 **JSON**；排行榜另輸出 **CSV**。
 4. **授權條款**：**`MIT OR Apache-2.0`** 雙授權（授權全文檔案將於初始化倉庫時建立）。
@@ -28,12 +28,12 @@ supersedes: null
 | `hrs-core` | 無頭模擬核心、多重邊狀態、增量匹配、因果紀錄與安全煞車 | `hrs-rules` |
 | `hrs-metrics` | 唯讀指標計算與四大壓力實驗探針（$d_{\text{eff}}$、光錐、缺陷、TVD、1-WL） | `hrs-rules`, `hrs-core` |
 | `hrs-search` | 離散規則枚舉、同步標準化／對偶去重與三層過濾漏斗 | `hrs-rules`, `hrs-core`, `hrs-metrics` |
-| `hrs-observer` | 原生 `eframe/egui` 2D 增量投影、因果 DAG 視圖與分岔沙盒（僅透過 JSON 讀取 Rule Atlas） | `hrs-rules`, `hrs-core`, `hrs-metrics`（**禁依賴 `hrs-search`**） |
+| `hrs-observer` | `eframe/egui` 2D 增量投影、因果 DAG 視圖與分岔沙盒（原生桌面 ＋ `wasm32-unknown-unknown` 瀏覽器雙目標；僅透過 JSON 讀取 Rule Atlas） | `hrs-rules`, `hrs-core`, `hrs-metrics`（**禁依賴 `hrs-search`**） |
 | `hrs-cli` | 應用程式組裝入口，集中承接無頭 CLI 之檔案、組態、時鐘與環境變數 I/O（GUI 互動讀寫與幀計時歸 `hrs-observer`） | 全部上述 crate（按需） |
 
 ## 強制邊界與契約（Invariants & Contracts）
 
-1. **超越 Cargo DAG 的靜態隔離檢查**：Cargo 相依圖僅防止反向依賴，無法阻止直接呼叫非確定性標準庫。必須搭配 Clippy `disallowed-types` / `disallowed-methods` 與 CI 掃描，**嚴禁 `hrs-rules` 與 `hrs-core` 觸及** `std::time`、`std::fs`、`std::env` 與 `std::collections::{HashMap, HashSet}`；I/O 一律外置（無頭 CLI 之檔案、組態、時鐘與環境變數 I/O 歸 `hrs-cli`；GUI 互動讀寫與幀計時歸 `hrs-observer`）。
+1. **超越 Cargo DAG 的靜態隔離檢查**：Cargo 相依圖僅防止反向依賴，無法阻止直接呼叫非確定性標準庫。必須搭配 Clippy `disallowed-types` / `disallowed-methods` 與 CI 掃描，**嚴禁 `hrs-rules` 與 `hrs-core` 觸及** `std::time`、`std::fs`、`std::env` 與 `std::collections::{HashMap, HashSet}`，使 `hrs-rules`、`hrs-core` 與 `hrs-metrics` 保持純淨可編譯至 `wasm32-unknown-unknown`。I/O 一律外置（無頭 CLI 之檔案、組態、時鐘與環境變數 I/O 歸 `hrs-cli`；`hrs-observer` 透過薄平台抽象隔離原生檔案對話框／`std::time` 與 Web File API／下載匯出／瀏覽器幀計時，嚴守 `INV-05`）。
 2. **核心讀寫介面顯式分離**：`hrs-core` 的演進修改介面與唯讀查詢／快照介面必須在型別與 API 邊界上明確分離；`hrs-observer` 之布局與渲染層僅准持有唯讀參照或快照（嚴守 `INV-05`）。
 3. **位元級核心確定性細則（`INV-04`、`NFR-01`）**：
    - 確定性 PRNG 明確鎖定零依賴之 **`SplitMix64`**（寫死常數與明確位元位移，不留替代選項）。
@@ -51,7 +51,7 @@ supersedes: null
 
 ## 取捨與後果（Consequences & Trade-offs）
 
-- **優點**：單一工具鏈與型別系統、編譯期加 Clippy 雙重守住憲法邊界、原生 2D 渲染效能充裕、保留核心未來編譯至 WASM 之彈性。
+- **優點**：單一工具鏈與型別系統、編譯期加 Clippy 雙重守住憲法邊界、兼顧原生 2D 渲染效能與零本機資源之雲端瀏覽器（WASM）預覽能力。
 - **代價**：`egui` 視覺樣式客製化彈性略低於現代 Web 前端；繁中介面需額外配置 CJK 字型資源。
 
 ## 關聯決策（Related Decisions）
