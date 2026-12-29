@@ -1,0 +1,12 @@
+[package]
+name = "hrs-rules"
+description = "Rule and seed graph definitions, SemVer schema validation, and core validator for mono-axiom/hrs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

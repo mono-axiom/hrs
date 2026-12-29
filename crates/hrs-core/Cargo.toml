@@ -1,0 +1,13 @@
+[package]
+name = "hrs-core"
+description = "Pure integer, deterministic, zero-I/O headless rewriting core for mono-axiom/hrs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+hrs-rules.workspace = true
+serde.workspace = true
+serde_json.workspace = true
