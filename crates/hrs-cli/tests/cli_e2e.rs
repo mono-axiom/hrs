@@ -373,3 +373,191 @@ fn cli_probe_experiments_alias_and_diff_emit_structured_utf8_lf_json() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn cli_search_export_atlas_validate_and_observer_load_roundtrip() {
+    let bin = env!("CARGO_BIN_EXE_hrs-cli");
+    let dir = temp_dir("search_atlas");
+    let cfg_path = dir.join("search_cfg.json");
+    let out1 = dir.join("run1");
+    let out4 = dir.join("run4");
+    let bad_atlas_path = dir.join("bad_atlas.json");
+    let custom_scoring_path = dir.join("custom_scoring.json");
+    let reexport_atlas_path = dir.join("reexported_atlas.json");
+    let reexport_csv_dir = dir.join("reexported_csvs");
+
+    let mut cfg = hrs_search::SearchConfig {
+        tracks: hrs_search::TrackSelection::Both,
+        stage1_batches: 8,
+        top_k_per_track: 5,
+        fallback_policy: hrs_search::FallbackPolicy::Never,
+        ..hrs_search::SearchConfig::default()
+    };
+    cfg.budgets.include_benchmarks = true;
+    cfg.budgets.max_rules_per_pool = Some(6);
+    cfg.metrics.e_warm = 24;
+    cfg.metrics.experiment_a.conservative_eval_batch = 8;
+    cfg.metrics.experiment_b.conservative_warmup_batches = 4;
+    cfg.metrics.experiment_b.expanding_warmup_max_batches = 12;
+    cfg.metrics.experiment_b.expanding_window_batches = 3;
+    cfg.metrics.experiment_d.conservative_batches = 10;
+    cfg.metrics.experiment_d.expanding_max_batches = 10;
+    cfg.metrics.causal_drift.conservative_target_batch = 8;
+    cfg.metrics.causal_drift.expanding_warmup_max_batches = 12;
+    cfg.limits.e_hard = 500;
+    cfg.limits.hub_min_edges = 1_000;
+    fs::write(&cfg_path, cfg.to_pretty_json_lf().unwrap()).unwrap();
+
+    // Run search with --threads 1 and --threads 4 and verify byte-for-byte determinism.
+    for (threads, out_dir) in [("1", &out1), ("4", &out4)] {
+        let status = Command::new(bin)
+            .args([
+                "search",
+                "--track",
+                "both",
+                "--config",
+                cfg_path.to_str().unwrap(),
+                "--threads",
+                threads,
+                "--out-dir",
+                out_dir.to_str().unwrap(),
+                "--summary-json",
+            ])
+            .output()
+            .expect("run hrs-cli search");
+        assert!(
+            status.status.success(),
+            "hrs-cli search failed (threads={threads}): {}",
+            String::from_utf8_lossy(&status.stderr)
+        );
+    }
+
+    for file in [
+        "search_report.json",
+        "rule_atlas.json",
+        "leaderboard_conservative.csv",
+        "leaderboard_bounded_expanding.csv",
+    ] {
+        let b1 = fs::read(out1.join(file)).unwrap();
+        let b4 = fs::read(out4.join(file)).unwrap();
+        assert_eq!(b1, b4, "file '{file}' differed between --threads 1 and 4");
+        assert!(
+            !b1.starts_with(b"\xef\xbb\xbf"),
+            "file '{file}' must not have UTF-8 BOM"
+        );
+        assert!(
+            !b1.contains(&b'\r'),
+            "file '{file}' must use LF line endings only"
+        );
+        assert!(
+            b1.ends_with(b"\n"),
+            "file '{file}' must end with trailing LF"
+        );
+    }
+
+    let atlas_raw = fs::read_to_string(out1.join("rule_atlas.json")).unwrap();
+    let atlas_val: serde_json::Value = serde_json::from_str(&atlas_raw).unwrap();
+    assert_eq!(atlas_val["schema_version"], "1.0.0");
+    assert_eq!(
+        atlas_val["metrics_config"]["causal_drift"]["control_seeds"][0],
+        "0x0000000000000001"
+    );
+
+    // Confirm Rule Atlas loads seamlessly into hrs-observer with zero coupling to hrs-search.
+    let entries = atlas_val["entries"].as_array().unwrap();
+    if !entries.is_empty() {
+        let validate_ok = Command::new(bin)
+            .args([
+                "validate",
+                "--atlas",
+                out1.join("rule_atlas.json").to_str().unwrap(),
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            validate_ok.status.success(),
+            "validate --atlas failed: {}",
+            String::from_utf8_lossy(&validate_ok.stderr)
+        );
+
+        let obs_doc = hrs_observer::RuleAtlasDocument::from_json_str(&atlas_raw)
+            .expect("hrs-observer must parse hrs-search Rule Atlas JSON directly");
+        assert_eq!(obs_doc.entries.len(), entries.len());
+        assert!(obs_doc.entries.iter().all(|e| e.covers_reverse_dual));
+
+        let mut session = hrs_observer::ObserverSession::new();
+        session
+            .import_json(
+                hrs_observer::JsonImportKind::Auto,
+                "phase-1.3-atlas",
+                &atlas_raw,
+            )
+            .expect("ObserverSession auto-detect must import Rule Atlas");
+        session
+            .load_atlas_entry(0, false, false)
+            .expect("ObserverSession must init R from entry 0");
+        session
+            .load_atlas_entry(0, true, true)
+            .expect("ObserverSession must init R^rev+S^rev from entry 0");
+    }
+
+    // Reject incompatible schema major version in validate --atlas.
+    fs::write(
+        &bad_atlas_path,
+        r#"{ "schema_version": "2.0.0", "entries": [] }"#,
+    )
+    .unwrap();
+    let validate_bad = Command::new(bin)
+        .args(["validate", "--atlas", bad_atlas_path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!validate_bad.status.success());
+
+    // Offline re-ranking via `hrs-cli export-atlas`.
+    let custom_scoring = hrs_metrics::ScoringConfig {
+        weight_active_balance: 0.1,
+        weight_defect_persistence: 0.1,
+        weight_light_cone_locality: 0.2,
+        weight_manifold_geometry_bonus: 0.1,
+        weight_causal_stability_bonus: 0.5,
+        ..hrs_metrics::ScoringConfig::default()
+    };
+    fs::write(
+        &custom_scoring_path,
+        format!(
+            "{}\n",
+            serde_json::to_string_pretty(&custom_scoring).unwrap()
+        ),
+    )
+    .unwrap();
+    let export_out = Command::new(bin)
+        .args([
+            "export-atlas",
+            "--report",
+            out1.join("search_report.json").to_str().unwrap(),
+            "--out",
+            reexport_atlas_path.to_str().unwrap(),
+            "--csv-dir",
+            reexport_csv_dir.to_str().unwrap(),
+            "--scoring-config",
+            custom_scoring_path.to_str().unwrap(),
+            "--top-k",
+            "5",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        export_out.status.success(),
+        "export-atlas failed: {}",
+        String::from_utf8_lossy(&export_out.stderr)
+    );
+    let re_raw = fs::read_to_string(&reexport_atlas_path).unwrap();
+    assert!(re_raw.ends_with('\n') && !re_raw.contains('\r'));
+    let re_val: serde_json::Value = serde_json::from_str(&re_raw).unwrap();
+    assert_eq!(
+        re_val["scoring_config"]["weight_causal_stability_bonus"],
+        0.5
+    );
+
+    let _ = fs::remove_dir_all(&dir);
+}
