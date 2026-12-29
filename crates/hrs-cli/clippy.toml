@@ -1,0 +1,10 @@
+# Clippy does not merge parent clippy.toml files.
+# Explicitly re-list non-deterministic collection/hasher bans while allowing
+# std::fs, std::env, std::path, and std::time for headless CLI I/O.
+
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "non-deterministic iteration order; use BTreeMap (INV-04)" },
+    { path = "std::collections::HashSet", reason = "non-deterministic iteration order; use BTreeSet (INV-04)" },
+    { path = "std::collections::hash_map::RandomState", reason = "non-deterministic hash seeding is forbidden (INV-04)" },
+    { path = "std::hash::RandomState", reason = "non-deterministic hash seeding is forbidden (INV-04)" },
+]

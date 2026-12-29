@@ -1,0 +1,50 @@
+# Default strict determinism and I/O isolation policy for pure crates
+# (hrs-rules, hrs-core, and future pure workspace crates).
+# All paths are explicitly expanded (no `::*` wildcards).
+
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "non-deterministic iteration order; use BTreeMap (INV-04)" },
+    { path = "std::collections::HashSet", reason = "non-deterministic iteration order; use BTreeSet (INV-04)" },
+    { path = "std::collections::hash_map::RandomState", reason = "non-deterministic hash seeding is forbidden (INV-04)" },
+    { path = "std::hash::RandomState", reason = "non-deterministic hash seeding is forbidden (INV-04)" },
+    { path = "std::time::Instant", reason = "clock access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::time::SystemTime", reason = "clock access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::time::Duration", reason = "std::time is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::File", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::OpenOptions", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::Metadata", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::ReadDir", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::DirEntry", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::DirBuilder", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::path::Path", reason = "filesystem path types are forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::path::PathBuf", reason = "filesystem path types are forbidden in pure core/rules crates (NFR-02)" },
+]
+
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "clock access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::time::SystemTime::now", reason = "clock access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::fs::read", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::read_to_string", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::write", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::read_dir", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::metadata", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::symlink_metadata", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::create_dir", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::create_dir_all", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::remove_file", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::remove_dir", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::remove_dir_all", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::copy", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::rename", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::fs::canonicalize", reason = "filesystem I/O is forbidden in pure core/rules crates (NFR-02)" },
+    { path = "std::env::var", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::env::var_os", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::env::vars", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::env::vars_os", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::env::args", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::env::args_os", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::env::current_dir", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::env::current_exe", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::env::temp_dir", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+    { path = "std::env::set_current_dir", reason = "environment access is forbidden in pure core/rules crates (INV-04, NFR-02)" },
+]
