@@ -54,7 +54,9 @@ jobs:
         run: cargo test --workspace
 
       - name: Check WASM target build purity
-        run: cargo check -p hrs-rules -p hrs-core -p hrs-metrics --target wasm32-unknown-unknown
+        run: |
+          cargo check -p hrs-rules -p hrs-core -p hrs-metrics -p hrs-observer --target wasm32-unknown-unknown
+          cargo clippy -p hrs-observer --target wasm32-unknown-unknown -- -D warnings
 
       - name: Static purity and Cargo DAG audit
         run: |
@@ -153,6 +155,17 @@ jobs:
               (r"\bRandomState\b", "RandomState"),
               (r"\bunsafe\b", "unsafe"),
           ]
+          observer_all_forbidden = [
+              (r"\bHashMap\b", "HashMap"),
+              (r"\bHashSet\b", "HashSet"),
+              (r"\bRandomState\b", "RandomState"),
+              (r"\bunsafe\b", "unsafe"),
+          ]
+          observer_io_forbidden = [
+              (r"\bstd::time\b", "std::time"),
+              (r"\bstd::fs\b", "std::fs"),
+              (r"\bstd::env\b", "std::env"),
+          ]
           core_extra = [
               (r"\bf32\b", "f32"),
               (r"\bf64\b", "f64"),
@@ -176,29 +189,74 @@ jobs:
                           if re.search(regex, cleaned):
                               violations.append(f"{path}: forbidden token '{label}'")
 
-          # Cargo workspace DAG audit
+          # hrs-observer purity: no HashMap/HashSet/RandomState/unsafe anywhere,
+          # and no std::fs/std::time/std::env outside platform/ and main.rs.
+          obs_src_dir = os.path.join("crates", "hrs-observer", "src")
+          for root, _, files in os.walk(obs_src_dir):
+              for name in sorted(files):
+                  if not name.endswith(".rs"):
+                      continue
+                  path = os.path.join(root, name)
+                  rel = os.path.relpath(path, obs_src_dir).replace(os.sep, "/")
+                  with open(path, "r", encoding="utf-8") as f:
+                      cleaned = strip_rust_comments_and_strings(f.read())
+                  for regex, label in observer_all_forbidden:
+                      if re.search(regex, cleaned):
+                          violations.append(f"{path}: forbidden token '{label}'")
+                  if not (rel.startswith("platform/") or rel == "main.rs"):
+                      for regex, label in observer_io_forbidden:
+                          if re.search(regex, cleaned):
+                              violations.append(
+                                  f"{path}: forbidden I/O token '{label}' outside platform/ and main.rs"
+                              )
+
+          # Cargo workspace DAG audit (direct and transitive closure).
           meta = json.loads(subprocess.check_output(
-              ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+              ["cargo", "metadata", "--format-version", "1"],
               text=True,
           ))
-          ws_names = {pkg["name"] for pkg in meta["packages"]}
+          ws_names = {pkg["name"] for pkg in meta["packages"] if pkg["id"] in meta["workspace_members"]}
           allowed = {
               "hrs-rules": set(),
               "hrs-core": {"hrs-rules"},
               "hrs-metrics": {"hrs-rules", "hrs-core"},
+              "hrs-observer": {"hrs-rules", "hrs-core", "hrs-metrics"},
           }
-          for pkg in meta["packages"]:
-              name = pkg["name"]
-              if name not in allowed:
+          pkg_by_id = {pkg["id"]: pkg for pkg in meta["packages"]}
+          pkg_by_name = {pkg["name"]: pkg for pkg in meta["packages"] if pkg["id"] in meta["workspace_members"]}
+          for name, allowed_deps in allowed.items():
+              if name not in pkg_by_name:
                   continue
+              pkg = pkg_by_name[name]
               internal_deps = {
                   dep["name"]
                   for dep in pkg["dependencies"]
                   if dep["name"] in ws_names and dep.get("kind") != "dev"
               }
-              extra = internal_deps - allowed[name]
+              extra = internal_deps - allowed_deps
               if extra:
                   violations.append(f"{name}: disallowed internal deps {sorted(extra)}")
+
+          # Verify hrs-observer never reaches hrs-search transitively either.
+          resolve_nodes = {node["id"]: node for node in meta["resolve"]["nodes"]}
+          if "hrs-observer" in pkg_by_name:
+              obs_id = pkg_by_name["hrs-observer"]["id"]
+              seen = set()
+              stack = [obs_id]
+              while stack:
+                  cur = stack.pop()
+                  if cur in seen:
+                      continue
+                  seen.add(cur)
+                  node = resolve_nodes.get(cur)
+                  if not node:
+                      continue
+                  for dep in node.get("deps", []):
+                      dep_id = dep["pkg"]
+                      dep_pkg = pkg_by_id.get(dep_id)
+                      if dep_pkg and dep_pkg["name"] == "hrs-search":
+                          violations.append("hrs-observer: disallowed transitive dependency on hrs-search")
+                      stack.append(dep_id)
 
           if violations:
               print("Static purity / Cargo DAG violations:")
