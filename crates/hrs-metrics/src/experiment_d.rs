@@ -9,7 +9,7 @@ use crate::config::{CausalDriftConfig, ExperimentDConfig, TrackKind};
 use crate::error::{MetricsError, ensure_finite, ensure_opt_finite};
 use crate::experiment_a::linear_ols_fixed_order;
 use crate::graph::{DegreeDistribution, GraphProjection, compute_degree_tvd};
-use crate::wl::{ShortCycleDetector, ShortCycleHit, compute_wl_hash};
+use crate::wl::{ShortCycleDetector, ShortCycleHit, WlScratch, compute_wl_hash_with_scratch};
 
 /// Track-aware neutral classification of how an Experiment D run terminated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -302,6 +302,8 @@ pub(crate) struct ExperimentDAccumulator<'a> {
     max_batches: u64,
     cfg: &'a ExperimentDConfig,
     detector: ShortCycleDetector,
+    wl_scratch: WlScratch,
+    last_wl_hash: u64,
     edge_series: Vec<(u64, u64)>,
     initial_alive_edges: u64,
     peak_alive_edges: u64,
@@ -332,7 +334,8 @@ impl<'a> ExperimentDAccumulator<'a> {
         let initial_active_ratio = active_ratio(initial_view);
         let initial_hub_ratio = hub_ratio(initial_view);
         let mut detector = ShortCycleDetector::new(short_cycle_window);
-        let initial_wl = compute_wl_hash(initial_view);
+        let mut wl_scratch = WlScratch::default();
+        let initial_wl = compute_wl_hash_with_scratch(initial_view, &mut wl_scratch);
         let _ = detector.observe(0, initial_wl);
 
         Self {
@@ -342,6 +345,8 @@ impl<'a> ExperimentDAccumulator<'a> {
             max_batches,
             cfg,
             detector,
+            wl_scratch,
+            last_wl_hash: initial_wl,
             edge_series: vec![(0, initial_alive_edges)],
             initial_alive_edges,
             peak_alive_edges: initial_alive_edges,
@@ -403,7 +408,8 @@ impl<'a> ExperimentDAccumulator<'a> {
                 self.max_hub_ratio_observed = hr;
             }
 
-            let wl = compute_wl_hash(view);
+            let wl = compute_wl_hash_with_scratch(view, &mut self.wl_scratch);
+            self.last_wl_hash = wl;
             if let Some(hit) = self.detector.observe(step_num, wl) {
                 self.short_cycle = Some(hit);
                 self.termination = TerminationClass::ShortCycleDetected;
@@ -464,6 +470,7 @@ impl<'a> ExperimentDAccumulator<'a> {
                 ) && !exponential_blowup.detected
             }
         };
+        debug_assert_eq!(self.last_wl_hash, crate::wl::compute_wl_hash(final_view));
 
         ExperimentDReport {
             track: self.track,
@@ -487,7 +494,7 @@ impl<'a> ExperimentDAccumulator<'a> {
             mean_active_saturation,
             causal_stats: *final_view.causal_stats(),
             final_state_hash: final_view.state_hash(),
-            final_wl_hash: compute_wl_hash(final_view),
+            final_wl_hash: self.last_wl_hash,
             exponential_blowup,
             passed_hard_gate,
         }
