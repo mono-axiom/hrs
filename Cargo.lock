@@ -1436,7 +1436,9 @@ dependencies = [
  "clap",
  "hrs-core",
  "hrs-metrics",
+ "hrs-observer",
  "hrs-rules",
+ "hrs-search",
  "serde",
  "serde_json",
 ]
@@ -1483,6 +1485,17 @@ dependencies = [
 name = "hrs-rules"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "hrs-search"
+version = "0.1.0"
+dependencies = [
+ "hrs-core",
+ "hrs-metrics",
+ "hrs-rules",
  "serde",
  "serde_json",
 ]

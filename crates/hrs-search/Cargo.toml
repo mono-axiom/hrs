@@ -1,0 +1,15 @@
+[package]
+name = "hrs-search"
+description = "Dual-track rule enumeration, synchronous canonical/reverse-dual deduplication, and three-layer filtering funnel for mono-axiom/hrs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+hrs-core.workspace = true
+hrs-metrics.workspace = true
+hrs-rules.workspace = true
+serde.workspace = true
+serde_json.workspace = true

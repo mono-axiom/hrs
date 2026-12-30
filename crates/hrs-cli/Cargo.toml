@@ -16,5 +16,9 @@ clap.workspace = true
 hrs-core.workspace = true
 hrs-metrics.workspace = true
 hrs-rules.workspace = true
+hrs-search.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+hrs-observer.workspace = true

@@ -170,12 +170,17 @@ jobs:
               (r"\bf32\b", "f32"),
               (r"\bf64\b", "f64"),
           ]
+          search_extra = [
+              (r"\bavailable_parallelism\b", "available_parallelism"),
+              (r"\bstd::path\b", "std::path"),
+          ]
 
           violations = []
           for crate, patterns in [
               ("hrs-rules", common_forbidden),
               ("hrs-core", common_forbidden + core_extra),
               ("hrs-metrics", common_forbidden),
+              ("hrs-search", common_forbidden + search_extra),
           ]:
               src_dir = os.path.join("crates", crate, "src")
               for root, _, files in os.walk(src_dir):
@@ -220,6 +225,7 @@ jobs:
               "hrs-rules": set(),
               "hrs-core": {"hrs-rules"},
               "hrs-metrics": {"hrs-rules", "hrs-core"},
+              "hrs-search": {"hrs-rules", "hrs-core", "hrs-metrics"},
               "hrs-observer": {"hrs-rules", "hrs-core", "hrs-metrics"},
           }
           pkg_by_id = {pkg["id"]: pkg for pkg in meta["packages"]}
@@ -237,12 +243,12 @@ jobs:
               if extra:
                   violations.append(f"{name}: disallowed internal deps {sorted(extra)}")
 
-          # Verify hrs-observer never reaches hrs-search transitively either.
-          resolve_nodes = {node["id"]: node for node in meta["resolve"]["nodes"]}
-          if "hrs-observer" in pkg_by_name:
-              obs_id = pkg_by_name["hrs-observer"]["id"]
+          def check_forbidden_transitive(root_name, forbidden_names):
+              if root_name not in pkg_by_name:
+                  return
+              root_id = pkg_by_name[root_name]["id"]
               seen = set()
-              stack = [obs_id]
+              stack = [root_id]
               while stack:
                   cur = stack.pop()
                   if cur in seen:
@@ -254,9 +260,16 @@ jobs:
                   for dep in node.get("deps", []):
                       dep_id = dep["pkg"]
                       dep_pkg = pkg_by_id.get(dep_id)
-                      if dep_pkg and dep_pkg["name"] == "hrs-search":
-                          violations.append("hrs-observer: disallowed transitive dependency on hrs-search")
+                      if dep_pkg and dep_pkg["name"] in forbidden_names:
+                          violations.append(
+                              f"{root_name}: disallowed transitive dependency on {dep_pkg['name']}"
+                          )
                       stack.append(dep_id)
+
+          # Verify hrs-observer never reaches hrs-search and hrs-search never reaches hrs-observer/hrs-cli.
+          resolve_nodes = {node["id"]: node for node in meta["resolve"]["nodes"]}
+          check_forbidden_transitive("hrs-observer", {"hrs-search"})
+          check_forbidden_transitive("hrs-search", {"hrs-observer", "hrs-cli"})
 
           if violations:
               print("Static purity / Cargo DAG violations:")
