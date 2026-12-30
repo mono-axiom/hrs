@@ -561,3 +561,105 @@ fn cli_search_export_atlas_validate_and_observer_load_roundtrip() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn curated_v0_1_atlas_validates_and_loads_in_observer_with_reverse_dual() {
+    let bin = env!("CARGO_BIN_EXE_hrs-cli");
+    let atlas_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join("examples/v0.1-curated-atlas.json");
+
+    let bytes = fs::read(&atlas_path).expect("read examples/v0.1-curated-atlas.json");
+    assert!(
+        !bytes.starts_with(b"\xef\xbb\xbf"),
+        "curated atlas must not contain UTF-8 BOM"
+    );
+    assert!(
+        !bytes.contains(&b'\r'),
+        "curated atlas must use LF line endings only"
+    );
+    assert!(
+        bytes.ends_with(b"\n"),
+        "curated atlas must end with trailing LF"
+    );
+
+    let raw = String::from_utf8(bytes).expect("curated atlas must be valid UTF-8");
+
+    let validate = Command::new(bin)
+        .args(["validate", "--atlas", atlas_path.to_str().unwrap()])
+        .output()
+        .expect("run hrs-cli validate --atlas");
+    assert!(
+        validate.status.success(),
+        "validate --atlas failed: {}",
+        String::from_utf8_lossy(&validate.stderr)
+    );
+    let val_out: serde_json::Value =
+        serde_json::from_slice(&validate.stdout).expect("parse validate output JSON");
+    assert_eq!(val_out["valid"], true);
+    assert_eq!(val_out["atlas_entries"], 7);
+
+    let search_atlas: hrs_search::SearchRuleAtlas =
+        serde_json::from_str(&raw).expect("parse curated atlas as SearchRuleAtlas");
+    assert_eq!(search_atlas.schema_version, "1.0.0");
+    let ids: Vec<&str> = search_atlas
+        .entries
+        .iter()
+        .map(|entry| entry.id.as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        vec![
+            "exp-001-primary",
+            "exp-002-primary",
+            "exp-004-primary",
+            "cons-001-primary",
+            "cons-003-primary",
+            "cons-068-primary",
+            "cons-017-primary",
+        ]
+    );
+    for entry in &search_atlas.entries {
+        assert!(
+            entry.covers_reverse_dual,
+            "entry {} must cover R^rev",
+            entry.id
+        );
+        assert_eq!(
+            entry.pool_stage,
+            hrs_search::PoolStage::Primary,
+            "entry {} must come from primary discovery pool",
+            entry.id
+        );
+        assert!(
+            entry.recommended_seed.is_some(),
+            "entry {} must include recommended_seed",
+            entry.id
+        );
+    }
+
+    let obs_doc = hrs_observer::RuleAtlasDocument::from_json_str(&raw)
+        .expect("hrs-observer must parse curated Rule Atlas directly");
+    assert_eq!(obs_doc.entries.len(), 7);
+
+    let mut session = hrs_observer::ObserverSession::new();
+    session
+        .import_json(
+            hrs_observer::JsonImportKind::Auto,
+            "v0.1-curated-atlas.json",
+            &raw,
+        )
+        .expect("ObserverSession auto-detect must import curated atlas");
+
+    for idx in 0..7 {
+        session
+            .load_atlas_entry(idx, false, false)
+            .expect("ObserverSession must init R from curated entry");
+        session.step_once();
+
+        session
+            .load_atlas_entry(idx, true, true)
+            .expect("ObserverSession must init R^rev+S^rev from curated entry");
+        session.step_once();
+    }
+}
