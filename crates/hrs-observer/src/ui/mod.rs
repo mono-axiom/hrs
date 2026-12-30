@@ -183,7 +183,7 @@ impl ObserverApp {
                 )
                 .clicked()
             {
-                self.session.playing = !self.session.playing;
+                self.session.set_playing(!self.session.playing);
             }
             if ui
                 .add_enabled(!halted, egui::Button::new("Step +1"))
@@ -328,7 +328,12 @@ impl ObserverApp {
                 &mut self.include_export_history,
                 "Include history on export",
             );
-            if ui.button("Export Snapshot JSON").clicked() {
+            let export_main_label = if self.session.fork.is_some() {
+                "Export Pre-fork Main Snapshot"
+            } else {
+                "Export Snapshot JSON"
+            };
+            if ui.button(export_main_label).clicked() {
                 let res = self
                     .session
                     .export_main_snapshot_json(self.include_export_history);
@@ -530,7 +535,12 @@ impl ObserverApp {
                 &mut self.session.show_provenance_colors,
                 "Color edges by provenance",
             );
-            ui.checkbox(&mut self.session.show_defects, "Highlight defects (Exp C)");
+            let defect_label = if self.session.fork.is_some() {
+                "Highlight defects (Exp C — Fork Baseline)"
+            } else {
+                "Highlight defects (Exp C)"
+            };
+            ui.checkbox(&mut self.session.show_defects, defect_label);
             if self.session.fork.is_some() {
                 ui.checkbox(
                     &mut self.session.sync_side_by_side_cameras,
@@ -659,7 +669,7 @@ impl ObserverApp {
             }
 
             {
-                let view = self.session.universe.view();
+                let view = self.session.telemetry_view();
                 let stats = view.causal_stats();
                 let m = &self.session.metrics_cache;
                 let mean_fan_in = if stats.total_events == 0 {
@@ -668,7 +678,27 @@ impl ObserverApp {
                     stats.total_causal_edges as f64 / stats.total_events as f64
                 };
 
-                ui.label(RichText::new("Universe Telemetry (Read-Only)").strong());
+                ui.label(RichText::new(self.session.telemetry_panel_title()).strong());
+                if self.session.fork.is_some() {
+                    ui.label(
+                        RichText::new(format!(
+                            "Pre-fork Main frozen at step {}",
+                            self.session.universe.view().step_count()
+                        ))
+                        .small()
+                        .color(Color32::from_rgb(138, 152, 168)),
+                    );
+                }
+                if self.session.metrics_is_stale() {
+                    ui.label(
+                        RichText::new(format!(
+                            "Metrics throttled (cached at step {})",
+                            self.session.metrics_cache_step()
+                        ))
+                        .small()
+                        .color(Color32::from_rgb(245, 200, 96)),
+                    );
+                }
                 ui.label(
                     RichText::new(format!(
                         "Step: {}\nStatus: {:?}\nAlive Edges: {}\nNodes (active/total): {} / {}\nIsolated (INV-06): {}\nActive Ratio: {:.3}\nComponents: {} (active {})\nLCC Ratio: {:.3}\nMax Degree: {} (hub {:.3})\nMax Depth: {}\nTotal Events: {}\nMean Fan-in: {:.3}\nState Hash: {}\nPRNG (ro): {}\n1-WL Hash: {}",
@@ -697,7 +727,12 @@ impl ObserverApp {
             }
 
             ui.separator();
-            ui.label(RichText::new("On-Demand Probes").strong());
+            let probes_title = if self.session.fork.is_some() {
+                "On-Demand Probes — Fork Baseline"
+            } else {
+                "On-Demand Probes"
+            };
+            ui.label(RichText::new(probes_title).strong());
             ui.horizontal_wrapped(|ui| {
                 if ui.button("Run Exp A (d_eff)").clicked() {
                     self.session.run_experiment_a_now();
@@ -707,6 +742,10 @@ impl ObserverApp {
                 }
             });
             if let Some(ref exp_a) = self.session.last_exp_a {
+                let origin_badge = self
+                    .session
+                    .last_exp_a_origin
+                    .map_or_else(|| "Main".to_owned(), |o| o.badge());
                 let d_str = exp_a
                     .d_eff
                     .map_or_else(|| "null".to_owned(), |v| format!("{v:.3}"));
@@ -715,28 +754,39 @@ impl ObserverApp {
                     .map_or_else(|| "null".to_owned(), |v| format!("{v:.3}"));
                 ui.label(
                     RichText::new(format!(
-                        "Exp A: d_eff={d_str}, R^2={r2_str}, valid_r={}",
+                        "Exp A [{origin_badge}]: d_eff={d_str}, R^2={r2_str}, valid_r={}",
                         exp_a.valid_radii_count
                     ))
                     .monospace()
                     .small(),
                 );
             }
-            if !self.session.last_defects.is_empty() {
+            if let Some(origin) = self.session.last_defects_origin {
+                let count = self.session.last_defects.len();
+                let color = if count > 0 {
+                    Color32::from_rgb(255, 146, 118)
+                } else {
+                    Color32::from_rgb(138, 152, 168)
+                };
                 ui.label(
                     RichText::new(format!(
-                        "Exp C: {} cluster(s) highlighted",
-                        self.session.last_defects.len()
+                        "Exp C [{}]: {count} cluster(s) highlighted",
+                        origin.badge()
                     ))
                     .small()
-                    .color(Color32::from_rgb(255, 146, 118)),
+                    .color(color),
                 );
             }
 
             if let Some(eid) = self.session.selected_edge {
-                let view = self.session.universe.view();
+                let (source, view) = self.session.selected_edge_view();
+                let heading = if self.session.fork.is_some() {
+                    format!("Selected Edge — {}", source.label())
+                } else {
+                    "Selected Edge".to_owned()
+                };
                 ui.separator();
-                ui.label(RichText::new("Selected Edge").strong());
+                ui.label(RichText::new(heading).strong());
                 if let Some(rec) = view.edge(eid) {
                     let prov = view.resolve_edge_provenance(eid);
                     ui.label(
@@ -748,17 +798,22 @@ impl ObserverApp {
                         .small(),
                     );
                 } else {
-                    ui.label(RichText::new(format!("e{eid} (not alive)")).small());
+                    ui.label(
+                        RichText::new(format!("e{eid} (not alive in {})", source.label())).small(),
+                    );
                 }
             }
 
             if let Some(ev_id) = self.session.selected_event {
-                ui.separator();
-                ui.label(RichText::new("Selected Event").strong());
-                let hist = match self.session.fork.as_ref() {
-                    Some(f) => f.perturbed.view().history(),
-                    None => self.session.universe.view().history(),
+                let dag_source = self.session.dag_source();
+                let heading = if self.session.fork.is_some() {
+                    format!("Selected Event — {}", dag_source.label())
+                } else {
+                    "Selected Event".to_owned()
                 };
+                ui.separator();
+                ui.label(RichText::new(heading).strong());
+                let hist = self.session.dag_view().history();
                 if let Some(rec) = hist.event(ev_id) {
                     ui.label(
                         RichText::new(format!(
@@ -774,6 +829,14 @@ impl ObserverApp {
                         .monospace()
                         .small(),
                     );
+                } else {
+                    ui.label(
+                        RichText::new(format!(
+                            "e{ev_id} (not in retained history of {})",
+                            dag_source.label()
+                        ))
+                        .small(),
+                    );
                 }
                 if ui.small_button("Clear selection").clicked() {
                     self.session.selected_event = None;
@@ -786,7 +849,12 @@ impl ObserverApp {
     fn render_dag_panel(&mut self, ui: &mut Ui) {
         let model = self.session.build_dag_model();
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Causal DAG Focus").strong());
+            let dag_title = if self.session.fork.is_some() {
+                "Causal DAG Focus — Fork Perturbed"
+            } else {
+                "Causal DAG Focus"
+            };
+            ui.label(RichText::new(dag_title).strong());
             ui.separator();
             ui.label("Window:");
             ui.add(Slider::new(
@@ -882,7 +950,12 @@ impl ObserverApp {
                     if ui.button("Load JSON").clicked() {
                         load_clicked = true;
                     }
-                    if ui.button("Copy Current Snapshot JSON").clicked()
+                    let copy_label = if self.session.fork.is_some() {
+                        "Copy Pre-fork Main Snapshot JSON"
+                    } else {
+                        "Copy Current Snapshot JSON"
+                    };
+                    if ui.button(copy_label).clicked()
                         && let Ok(json) = self
                             .session
                             .export_main_snapshot_json(self.include_export_history)
@@ -926,15 +999,18 @@ impl eframe::App for ObserverApp {
         self.session.tick_playback(dt);
         self.session.tick_visuals();
 
-        if self.session.playing
-            || self
-                .session
-                .fork
-                .as_ref()
-                .is_some_and(|f| !f.baseline_layout.paused)
-            || (!self.session.layout.paused
-                && self.session.universe.view().alive_edge_count() <= 5_000)
-        {
+        let layout_animating = match self.session.fork.as_ref() {
+            Some(f) => {
+                (!f.baseline_layout.paused && f.baseline.view().alive_edge_count() <= 5_000)
+                    || (!f.perturbed_layout.paused
+                        && f.perturbed.view().alive_edge_count() <= 5_000)
+            }
+            None => {
+                !self.session.layout.paused
+                    && self.session.universe.view().alive_edge_count() <= 5_000
+            }
+        };
+        if self.session.playing || layout_animating {
             ctx.request_repaint();
         }
 
@@ -970,7 +1046,12 @@ impl eframe::App for ObserverApp {
                     if ui.small_button("Show DAG").clicked() {
                         toggle_dag = true;
                     }
-                    ui.label(RichText::new("Causal DAG Focus").small());
+                    let collapsed_dag_label = if self.session.fork.is_some() {
+                        "Causal DAG Focus (Fork Perturbed)"
+                    } else {
+                        "Causal DAG Focus"
+                    };
+                    ui.label(RichText::new(collapsed_dag_label).small());
                 });
             }
         });
@@ -983,10 +1064,7 @@ impl eframe::App for ObserverApp {
         let mut highlight_edges: BTreeSet<EdgeId> = BTreeSet::new();
         let mut highlight_nodes: BTreeSet<NodeId> = BTreeSet::new();
         if let Some(ev_id) = self.session.selected_event {
-            let hist = match self.session.fork.as_ref() {
-                Some(f) => f.perturbed.view().history(),
-                None => self.session.universe.view().history(),
-            };
+            let hist = self.session.dag_view().history();
             if let Some(rec) = hist.event(ev_id) {
                 highlight_edges.extend(rec.created_edges.iter().copied());
                 highlight_nodes.extend(rec.created_nodes.iter().copied());
@@ -1033,12 +1111,15 @@ impl eframe::App for ObserverApp {
             }
 
             let opts = GraphRenderOptions {
+                in_fork_mode: self.session.fork.is_some(),
                 show_edge_ids: self.session.show_edge_ids,
                 show_provenance_colors: self.session.show_provenance_colors,
                 selected_edge: self.session.selected_edge,
+                selected_edge_source: self.session.selected_edge_source,
                 highlight_edges: &highlight_edges,
                 highlight_nodes: &highlight_nodes,
                 defect_nodes: &defect_nodes,
+                defects_source: self.session.last_defects_origin.map(|o| o.source),
                 sync_side_by_side: self.session.sync_side_by_side_cameras,
             };
 
@@ -1065,7 +1146,10 @@ impl eframe::App for ObserverApp {
             };
 
             if let Some(eid) = action.clicked_edge {
-                let _ = self.session.handle_edge_click(eid);
+                let source = action
+                    .clicked_edge_source
+                    .unwrap_or_else(|| self.session.telemetry_source());
+                let _ = self.session.handle_edge_click_with_source(eid, source);
             }
         });
 

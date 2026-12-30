@@ -4,12 +4,15 @@ use hrs_core::{
     DEFAULT_SLIDING_WINDOW_CAPACITY, EngineConfig, ExecutionMode, RetentionMode, SafetyLimits,
     StepStatus, Universe, UniverseSnapshot, UpdatePolicy,
 };
-use hrs_metrics::{TrackKind, basic_graph_metrics, diff_snapshots};
+use hrs_metrics::{
+    ExperimentAConfig, ExperimentCConfig, TrackKind, basic_graph_metrics, detect_defect_clusters,
+    diff_snapshots, run_experiment_a,
+};
 use hrs_observer::{
     DagFocusConfig, DagFocusModel, DagNodeKind, ForkDiffExport, ForkEntryError, ForkSandbox,
     ForkViewMode, JsonImportKind, LayoutEngine2D, ObserverSession, PlacementSource, ReplicaNodeRef,
-    RuleAtlasDocument, ThrottleMode, VISUAL_THROTTLE_EDGE_THRESHOLD, builtin_presets,
-    observer_node_hash, private_node_jitter, reverse_dual_rule, reverse_dual_seed,
+    RuleAtlasDocument, ThrottleMode, UniverseSource, VISUAL_THROTTLE_EDGE_THRESHOLD,
+    builtin_presets, observer_node_hash, private_node_jitter, reverse_dual_rule, reverse_dual_seed,
 };
 use hrs_rules::{EdgeId, NodeId, RuleSpec, SCHEMA_VERSION, SeedGraphSpec, VarId};
 
@@ -575,4 +578,296 @@ fn exit_fork_restores_bit_exact_state_for_oldest_first_and_seeded_random() {
             control.view().causal_stats()
         );
     }
+}
+
+#[test]
+fn fork_telemetry_stays_consistent_across_enter_step_and_exit() {
+    let atlas_json = include_str!("../../../examples/v0.1-curated-atlas.json");
+    let mut session = ObserverSession::new();
+    session
+        .import_json(JsonImportKind::Atlas, "v0.1-curated-atlas.json", atlas_json)
+        .unwrap();
+    let entry_idx = session
+        .atlas
+        .entries
+        .iter()
+        .position(|e| e.id == "cons-068-primary")
+        .expect("cons-068-primary entry must exist");
+    session.load_atlas_entry(entry_idx, false, false).unwrap();
+
+    // Pre-fork step 20.
+    session.step_n(20);
+    assert_eq!(session.telemetry_view().step_count(), 20);
+    assert_eq!(session.telemetry_view().state_hash(), 0x1aba_3c4b_ae3c_af21);
+    assert_eq!(session.metrics_cache.wl_hash, 0xa5ee_9ee8_efae_59ee);
+    assert_eq!(
+        session.metrics_cache,
+        basic_graph_metrics(session.telemetry_view())
+    );
+
+    // Pause, enter fork on the first non-self-loop edge, and advance 5 fork steps.
+    session.playing = false;
+    let target_edge = session
+        .telemetry_view()
+        .alive_edges()
+        .find(|e| e.endpoints[0] != e.endpoints[1])
+        .expect("non-self-loop edge")
+        .id;
+    session.handle_edge_click(target_edge).unwrap();
+    session.step_n(5);
+
+    let (expected_baseline_hash, fork_step) = {
+        let fork = session.fork.as_ref().expect("fork must be active");
+        (fork.baseline.view().state_hash(), fork.fork_step())
+    };
+    assert_eq!(fork_step, 5);
+    assert_ne!(expected_baseline_hash, 0x1aba_3c4b_ae3c_af21);
+
+    assert_eq!(session.telemetry_view().step_count(), 25);
+    assert_eq!(
+        session.telemetry_view().state_hash(),
+        expected_baseline_hash
+    );
+    assert_ne!(session.telemetry_view().state_hash(), 0x1aba_3c4b_ae3c_af21);
+    assert_eq!(session.metrics_cache.wl_hash, 0xcbb5_737e_19d9_c63e);
+    assert_eq!(
+        session.metrics_cache,
+        basic_graph_metrics(session.telemetry_view())
+    );
+
+    // Frozen pre-fork main universe stays untouched (INV-05).
+    assert_eq!(session.universe.view().step_count(), 20);
+    assert_eq!(session.universe.view().state_hash(), 0x1aba_3c4b_ae3c_af21);
+
+    // Exiting fork restores exact pre-fork step 20 telemetry.
+    session.exit_fork().unwrap();
+    assert!(session.fork.is_none());
+    assert_eq!(session.telemetry_view().step_count(), 20);
+    assert_eq!(session.telemetry_view().state_hash(), 0x1aba_3c4b_ae3c_af21);
+    assert_eq!(session.metrics_cache.wl_hash, 0xa5ee_9ee8_efae_59ee);
+    assert_eq!(
+        session.metrics_cache,
+        basic_graph_metrics(session.telemetry_view())
+    );
+}
+
+#[test]
+fn fork_panel_sources_step_once_and_pause_sync() {
+    let atlas_json = include_str!("../../../examples/v0.1-curated-atlas.json");
+    let mut session = ObserverSession::new();
+    session
+        .import_json(JsonImportKind::Atlas, "v0.1-curated-atlas.json", atlas_json)
+        .unwrap();
+    let entry_idx = session
+        .atlas
+        .entries
+        .iter()
+        .position(|e| e.id == "cons-068-primary")
+        .expect("cons-068-primary entry must exist");
+    session.load_atlas_entry(entry_idx, false, false).unwrap();
+
+    // Outside fork: titles, sources, and synchronous step_once refresh.
+    assert_eq!(session.telemetry_source(), UniverseSource::Main);
+    assert_eq!(session.dag_source(), UniverseSource::Main);
+    assert_eq!(
+        session.telemetry_panel_title(),
+        "Universe Telemetry (Read-Only)"
+    );
+    session.step_once();
+    assert_eq!(session.telemetry_view().step_count(), 1);
+    assert!(!session.metrics_is_stale());
+    assert_eq!(session.metrics_cache_step(), 1);
+    assert_eq!(
+        session.metrics_cache,
+        basic_graph_metrics(session.telemetry_view())
+    );
+
+    // Pause flush after tick_playback (without calling tick_visuals).
+    session.steps_per_sec = 4.0;
+    session.set_playing(true);
+    session.tick_playback(0.25);
+    assert_eq!(session.telemetry_view().step_count(), 2);
+    assert!(session.metrics_is_stale());
+    assert_eq!(session.metrics_cache_step(), 1);
+    session.set_playing(false);
+    assert!(!session.metrics_is_stale());
+    assert_eq!(session.metrics_cache_step(), 2);
+    assert_eq!(
+        session.metrics_cache,
+        basic_graph_metrics(session.telemetry_view())
+    );
+
+    // Advance to step 20 and enter fork.
+    session.step_n(18);
+    let main_prng_pre_fork = session.universe.view().prng_state();
+    let target_edge = session
+        .telemetry_view()
+        .alive_edges()
+        .find(|e| e.endpoints[0] != e.endpoints[1])
+        .expect("non-self-loop edge")
+        .id;
+    session.handle_edge_click(target_edge).unwrap();
+
+    assert_eq!(session.telemetry_source(), UniverseSource::ForkBaseline);
+    assert_eq!(session.dag_source(), UniverseSource::ForkPerturbed);
+    assert_eq!(
+        session.telemetry_panel_title(),
+        "Universe Telemetry — Fork Baseline (fork step 0)"
+    );
+    assert!(!session.metrics_is_stale());
+    assert_eq!(session.metrics_cache_step(), 20);
+
+    // Step inside fork via step_once: synchronous refresh and updated title.
+    session.step_once();
+    assert_eq!(session.telemetry_view().step_count(), 21);
+    assert_eq!(
+        session.telemetry_panel_title(),
+        "Universe Telemetry — Fork Baseline (fork step 1)"
+    );
+    assert!(!session.metrics_is_stale());
+    assert_eq!(session.metrics_cache_step(), 21);
+    assert_eq!(
+        session.metrics_cache,
+        basic_graph_metrics(session.telemetry_view())
+    );
+
+    // Advance to fork step 5 (step 25) via tick_playback + pause flush.
+    session.set_playing(true);
+    session.tick_playback(0.25);
+    assert!(session.metrics_is_stale());
+    session.set_playing(false);
+    assert!(!session.metrics_is_stale());
+    assert_eq!(session.metrics_cache_step(), 22);
+    session.step_n(3);
+    assert_eq!(
+        session.telemetry_panel_title(),
+        "Universe Telemetry — Fork Baseline (fork step 5)"
+    );
+
+    // Both Exp A and Exp C unify on Fork Baseline (telemetry_view) without touching PRNGs.
+    let baseline_prng_before = session.fork.as_ref().unwrap().baseline.view().prng_state();
+    let perturbed_prng_before = session.fork.as_ref().unwrap().perturbed.view().prng_state();
+
+    session.run_experiment_a_now();
+    let exp_a_origin = session.last_exp_a_origin.expect("Exp A origin recorded");
+    assert_eq!(exp_a_origin.source, UniverseSource::ForkBaseline);
+    assert_eq!(exp_a_origin.step, 25);
+    assert_eq!(exp_a_origin.fork_step, Some(5));
+    assert_eq!(
+        session.last_exp_a.as_ref().unwrap(),
+        &run_experiment_a(session.telemetry_view(), &ExperimentAConfig::default())
+    );
+    assert!(
+        session
+            .status_banner
+            .as_ref()
+            .unwrap()
+            .message
+            .contains("Fork Baseline, step 25 (fork step 5)")
+    );
+
+    session.run_defect_detection_now();
+    let defects_origin = session.last_defects_origin.expect("Exp C origin recorded");
+    assert_eq!(defects_origin.source, UniverseSource::ForkBaseline);
+    assert_eq!(defects_origin.step, 25);
+    assert_eq!(defects_origin.fork_step, Some(5));
+    assert_eq!(
+        session.last_defects,
+        detect_defect_clusters(session.telemetry_view(), &ExperimentCConfig::default())
+    );
+    assert!(
+        session
+            .status_banner
+            .as_ref()
+            .unwrap()
+            .message
+            .contains("Fork Baseline, step 25 (fork step 5)")
+    );
+
+    // INV-05: neither main nor fork replica PRNG states changed.
+    assert_eq!(session.universe.view().prng_state(), main_prng_pre_fork);
+    assert_eq!(
+        session.fork.as_ref().unwrap().baseline.view().prng_state(),
+        baseline_prng_before
+    );
+    assert_eq!(
+        session.fork.as_ref().unwrap().perturbed.view().prng_state(),
+        perturbed_prng_before
+    );
+
+    // Selected edge source distinguishes Baseline vs Perturbed.
+    let baseline_edge = session
+        .fork
+        .as_ref()
+        .unwrap()
+        .baseline
+        .view()
+        .alive_edges()
+        .next()
+        .unwrap()
+        .id;
+    session
+        .handle_edge_click_with_source(baseline_edge, UniverseSource::ForkBaseline)
+        .unwrap();
+    let (sel_src, sel_view) = session.selected_edge_view();
+    assert_eq!(sel_src, UniverseSource::ForkBaseline);
+    assert_eq!(sel_view.step_count(), 25);
+    assert!(sel_view.edge(baseline_edge).is_some());
+
+    let perturbed_edge = session
+        .fork
+        .as_ref()
+        .unwrap()
+        .perturbed
+        .view()
+        .alive_edges()
+        .find(|e| {
+            session
+                .fork
+                .as_ref()
+                .unwrap()
+                .baseline
+                .view()
+                .edge(e.id)
+                .is_none()
+        })
+        .map(|e| e.id)
+        .unwrap_or(session.fork.as_ref().unwrap().flipped_edge_id);
+    session
+        .handle_edge_click_with_source(perturbed_edge, UniverseSource::ForkPerturbed)
+        .unwrap();
+    let (sel_src, sel_view) = session.selected_edge_view();
+    assert_eq!(sel_src, UniverseSource::ForkPerturbed);
+    assert_eq!(sel_view.step_count(), 25);
+    assert!(sel_view.edge(perturbed_edge).is_some());
+
+    // Select a post-fork event from the Perturbed DAG.
+    let post_fork_ev = session
+        .dag_view()
+        .history()
+        .events()
+        .into_iter()
+        .rev()
+        .find(|ev| ev.step_index > 20)
+        .expect("post-fork event in perturbed history")
+        .id;
+    session.selected_event = Some(post_fork_ev);
+    session.dag_config.use_neighborhood = true;
+
+    // Exiting fork clears Perturbed edge selection, post-fork event selection, and stale Exp A.
+    session.exit_fork().unwrap();
+    assert!(session.last_exp_a.is_none());
+    assert!(session.last_exp_a_origin.is_none());
+    assert!(session.selected_edge.is_none());
+    assert!(session.selected_edge_source.is_none());
+    assert!(session.selected_event.is_none());
+    assert!(!session.dag_config.use_neighborhood);
+    assert_eq!(
+        session.last_defects_origin.map(|o| (o.source, o.step)),
+        Some((UniverseSource::Main, 20))
+    );
+    assert_eq!(
+        session.telemetry_panel_title(),
+        "Universe Telemetry (Read-Only)"
+    );
 }

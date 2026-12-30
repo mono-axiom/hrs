@@ -1,6 +1,6 @@
 use hrs_core::{
     DEFAULT_SLIDING_WINDOW_CAPACITY, EngineConfig, ExecutionMode, RetentionMode, SafetyLimits,
-    StepStatus, Universe, UniverseSnapshot, UpdatePolicy,
+    StepStatus, Universe, UniverseSnapshot, UniverseView, UpdatePolicy,
 };
 use hrs_metrics::{
     DefectCluster, ExperimentAConfig, ExperimentAReport, ExperimentCConfig, GraphMetricsSummary,
@@ -29,6 +29,49 @@ pub enum BannerKind {
 pub struct StatusBanner {
     pub kind: BannerKind,
     pub message: String,
+}
+
+/// Identifies which universe replica a panel, probe result, or selection refers to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UniverseSource {
+    Main,
+    PreForkMain,
+    ForkBaseline,
+    ForkPerturbed,
+}
+
+impl UniverseSource {
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Main => "Main",
+            Self::PreForkMain => "Pre-fork Main",
+            Self::ForkBaseline => "Fork Baseline",
+            Self::ForkPerturbed => "Fork Perturbed",
+        }
+    }
+}
+
+/// Provenance metadata recording which universe replica and step an on-demand probe measured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProbeOrigin {
+    pub source: UniverseSource,
+    pub step: u64,
+    pub fork_step: Option<u64>,
+}
+
+impl ProbeOrigin {
+    #[must_use]
+    pub fn badge(self) -> String {
+        match self.fork_step {
+            Some(fs) => format!(
+                "{}, step {} (fork step {fs})",
+                self.source.label(),
+                self.step
+            ),
+            None => format!("{}, step {}", self.source.label(), self.step),
+        }
+    }
 }
 
 /// Explicit JSON import target override.
@@ -62,15 +105,19 @@ pub struct ObserverSession {
     pub atlas: RuleAtlasDocument,
     pub metrics_cache: GraphMetricsSummary,
     pub last_exp_a: Option<ExperimentAReport>,
+    pub last_exp_a_origin: Option<ProbeOrigin>,
     pub last_defects: Vec<DefectCluster>,
+    pub last_defects_origin: Option<ProbeOrigin>,
     pub show_defects: bool,
     pub show_edge_ids: bool,
     pub show_provenance_colors: bool,
     pub sync_side_by_side_cameras: bool,
     pub selected_edge: Option<EdgeId>,
+    pub selected_edge_source: Option<UniverseSource>,
     pub selected_event: Option<EventId>,
     pub status_banner: Option<StatusBanner>,
     pub dag_config: DagFocusConfig,
+    metrics_cache_step: u64,
     metrics_dirty: bool,
     metrics_frame_counter: u64,
 }
@@ -108,6 +155,7 @@ impl ObserverSession {
         };
         let universe =
             Universe::new(compiled_rule, &compiled_seed, config).expect("valid default universe");
+        let metrics_cache_step = universe.view().step_count();
         let metrics_cache = basic_graph_metrics(universe.view());
         let mut layout = LayoutEngine2D::new();
         layout.sync_from_view(universe.view());
@@ -130,20 +178,120 @@ impl ObserverSession {
             atlas: builtin_sample_atlas(),
             metrics_cache,
             last_exp_a: None,
+            last_exp_a_origin: None,
             last_defects: Vec::new(),
+            last_defects_origin: None,
             show_defects: false,
             show_edge_ids: false,
             show_provenance_colors: true,
             sync_side_by_side_cameras: true,
             selected_edge: None,
+            selected_edge_source: None,
             selected_event: None,
             status_banner: Some(StatusBanner {
                 kind: BannerKind::Info,
                 message: "Loaded 2->4 Benchmark. Press Play/Step, or pause & click any edge to Fork & Flip.".to_owned(),
             }),
             dag_config: DagFocusConfig::default(),
+            metrics_cache_step,
             metrics_dirty: false,
             metrics_frame_counter: 0,
+        }
+    }
+
+    /// Single authoritative read-only telemetry view (`INV-05`).
+    ///
+    /// Returns `fork.baseline.view()` while inside Fork & Flip mode, and
+    /// `self.universe.view()` otherwise.
+    #[must_use]
+    pub fn telemetry_view(&self) -> UniverseView<'_> {
+        match self.fork.as_ref() {
+            Some(fork) => fork.baseline.view(),
+            None => self.universe.view(),
+        }
+    }
+
+    /// Identifies which universe replica [`Self::telemetry_view`] currently exposes.
+    #[must_use]
+    pub fn telemetry_source(&self) -> UniverseSource {
+        if self.fork.is_some() {
+            UniverseSource::ForkBaseline
+        } else {
+            UniverseSource::Main
+        }
+    }
+
+    /// Explicit panel title for the read-only telemetry inspector.
+    #[must_use]
+    pub fn telemetry_panel_title(&self) -> String {
+        match self.fork.as_ref() {
+            Some(fork) => format!(
+                "Universe Telemetry — Fork Baseline (fork step {})",
+                fork.fork_step()
+            ),
+            None => "Universe Telemetry (Read-Only)".to_owned(),
+        }
+    }
+
+    /// Step count of the universe state reflected by [`Self::metrics_cache`].
+    #[must_use]
+    pub fn metrics_cache_step(&self) -> u64 {
+        self.metrics_cache_step
+    }
+
+    /// Returns `true` when [`Self::metrics_cache`] lags behind [`Self::telemetry_view`].
+    #[must_use]
+    pub fn metrics_is_stale(&self) -> bool {
+        self.metrics_dirty || self.metrics_cache_step != self.telemetry_view().step_count()
+    }
+
+    /// Immediately synchronizes [`Self::metrics_cache`] against [`Self::telemetry_view`].
+    pub fn sync_metrics_now(&mut self) {
+        self.refresh_metrics_if_needed(true);
+    }
+
+    /// Updates continuous playback state; pausing immediately flushes throttled metrics.
+    pub fn set_playing(&mut self, playing: bool) {
+        self.playing = playing;
+        if !playing {
+            self.step_accumulator = 0.0;
+            self.refresh_metrics_if_needed(true);
+        }
+    }
+
+    /// Identifies which universe replica the causal DAG focus view and selected event refer to.
+    #[must_use]
+    pub fn dag_source(&self) -> UniverseSource {
+        if self.fork.is_some() {
+            UniverseSource::ForkPerturbed
+        } else {
+            UniverseSource::Main
+        }
+    }
+
+    /// Read-only view backing the causal DAG focus view, selected event, and cross-highlights.
+    #[must_use]
+    pub fn dag_view(&self) -> UniverseView<'_> {
+        match self.fork.as_ref() {
+            Some(fork) => fork.perturbed.view(),
+            None => self.universe.view(),
+        }
+    }
+
+    /// Returns the source label and read-only view backing [`Self::selected_edge`].
+    #[must_use]
+    pub fn selected_edge_view(&self) -> (UniverseSource, UniverseView<'_>) {
+        match self.fork.as_ref() {
+            Some(fork) => match self.selected_edge_source {
+                Some(UniverseSource::ForkPerturbed) => {
+                    (UniverseSource::ForkPerturbed, fork.perturbed.view())
+                }
+                Some(UniverseSource::PreForkMain) => {
+                    (UniverseSource::PreForkMain, self.universe.view())
+                }
+                _ => (UniverseSource::ForkBaseline, fork.baseline.view()),
+            },
+            None => (UniverseSource::Main, self.universe.view()),
         }
     }
 
@@ -317,14 +465,16 @@ impl ObserverSession {
                 self.retention_mode = retention;
                 self.limits = limits;
                 self.selected_edge = None;
+                self.selected_edge_source = None;
                 self.selected_event = None;
                 self.dag_config.selected_event = None;
                 self.last_exp_a = None;
+                self.last_exp_a_origin = None;
                 self.last_defects.clear();
+                self.last_defects_origin = None;
                 self.layout.reset();
                 self.layout.sync_from_view(self.universe.view());
-                self.metrics_cache = basic_graph_metrics(self.universe.view());
-                self.metrics_dirty = false;
+                self.refresh_metrics_if_needed(true);
                 self.set_banner(
                     BannerKind::Info,
                     format!(
@@ -385,53 +535,16 @@ impl ObserverSession {
         Ok(())
     }
 
-    /// Advances either the active Fork Sandbox (both replicas) or the main universe by 1 step.
+    /// Advances either the active Fork Sandbox (both replicas) or the main universe by 1 step
+    /// and immediately refreshes cached telemetry metrics.
     pub fn step_once(&mut self) {
-        if let Some(fork) = self.fork.as_mut() {
-            if fork.halted {
-                self.playing = false;
-                if let Some(summary) = fork.halt_summary.clone() {
-                    self.set_banner(BannerKind::Warning, summary);
-                }
-                return;
-            }
-            fork.step_both();
-            if fork.halted {
-                self.playing = false;
-                let msg = fork
-                    .halt_summary
-                    .clone()
-                    .unwrap_or_else(|| "Fork replica halted.".to_owned());
-                self.set_banner(BannerKind::Warning, msg);
-            }
-            self.metrics_dirty = true;
-            return;
-        }
-
-        let outcome = match self.execution_mode {
-            ExecutionMode::MaximalDisjointBatch => self.universe.step_batch(),
-            ExecutionMode::SingleEvent => self.universe.step_single_event(),
-        };
-        self.metrics_dirty = true;
-        if self.show_defects && !self.layout.is_throttled() {
-            self.last_defects =
-                detect_defect_clusters(self.universe.view(), &ExperimentCConfig::default());
-        }
-        if outcome.status != StepStatus::Active {
-            self.playing = false;
-            self.set_banner(
-                BannerKind::Warning,
-                format!(
-                    "Universe halted at step {}: status={:?} (truncated={}).",
-                    self.universe.view().step_count(),
-                    outcome.status,
-                    outcome.truncated_batch
-                ),
-            );
-        }
+        self.advance_one_step();
+        self.refresh_metrics_if_needed(true);
+        self.refresh_defects_if_enabled();
     }
 
-    /// Advances up to `count` steps, stopping early on any non-`Active` status.
+    /// Advances up to `count` steps, stopping early on any non-`Active` status, then
+    /// refreshes cached telemetry metrics once.
     pub fn step_n(&mut self, count: u64) {
         for _ in 0..count {
             if let Some(fork) = self.fork.as_ref() {
@@ -441,9 +554,12 @@ impl ObserverSession {
             } else if self.universe.view().last_status() != StepStatus::Active {
                 break;
             }
-            self.step_once();
+            if !self.advance_one_step() {
+                break;
+            }
         }
         self.refresh_metrics_if_needed(true);
+        self.refresh_defects_if_enabled();
     }
 
     /// Advances continuous playback based on frame delta time in seconds.
@@ -455,11 +571,17 @@ impl ObserverSession {
             let mut executed = 0_u32;
             while self.step_accumulator >= 1.0 && executed < 8 && self.playing {
                 self.step_accumulator -= 1.0;
-                self.step_once();
+                if !self.advance_one_step() {
+                    break;
+                }
                 executed += 1;
+            }
+            if executed > 0 {
+                self.refresh_defects_if_enabled();
             }
             if !self.playing {
                 self.step_accumulator = 0.0;
+                self.refresh_metrics_if_needed(true);
             }
         }
     }
@@ -475,17 +597,36 @@ impl ObserverSession {
         self.refresh_metrics_if_needed(false);
     }
 
-    /// Handles clicking an edge on the main 2D graph canvas.
+    /// Handles clicking an edge using the current telemetry source.
     pub fn handle_edge_click(&mut self, edge_id: EdgeId) -> Result<(), ForkEntryError> {
+        self.handle_edge_click_with_source(edge_id, self.telemetry_source())
+    }
+
+    /// Handles clicking an edge originating from the specified `source` replica.
+    pub fn handle_edge_click_with_source(
+        &mut self,
+        edge_id: EdgeId,
+        source: UniverseSource,
+    ) -> Result<(), ForkEntryError> {
         self.selected_edge = Some(edge_id);
         if self.fork.is_some() {
+            let effective_source = match source {
+                UniverseSource::ForkPerturbed => UniverseSource::ForkPerturbed,
+                UniverseSource::PreForkMain => UniverseSource::PreForkMain,
+                UniverseSource::Main | UniverseSource::ForkBaseline => UniverseSource::ForkBaseline,
+            };
+            self.selected_edge_source = Some(effective_source);
             self.set_banner(
                 BannerKind::Info,
-                format!("Selected edge e{edge_id} while inspecting Fork sandbox."),
+                format!(
+                    "Selected edge e{edge_id} [{}] while inspecting Fork sandbox.",
+                    effective_source.label()
+                ),
             );
             return Ok(());
         }
         if self.playing {
+            self.selected_edge_source = Some(UniverseSource::Main);
             self.set_banner(
                 BannerKind::Warning,
                 "Pause simulation before clicking an edge to Fork & Flip.".to_owned(),
@@ -510,13 +651,23 @@ impl ObserverSession {
                     sandbox.flipped_endpoints[1],
                     sandbox.inherited_birth_depth
                 );
+                self.selected_edge_source = Some(UniverseSource::ForkBaseline);
                 self.fork = Some(sandbox);
                 self.playing = false;
                 self.step_accumulator = 0.0;
+                self.last_exp_a = None;
+                self.last_exp_a_origin = None;
+                self.last_defects.clear();
+                self.last_defects_origin = None;
+                self.refresh_metrics_if_needed(true);
+                if self.show_defects {
+                    self.refresh_defects_if_enabled();
+                }
                 self.set_banner(BannerKind::Info, msg);
                 Ok(())
             }
             Err(err) => {
+                self.selected_edge_source = Some(UniverseSource::Main);
                 let kind = match err {
                     ForkEntryError::SelfLoopNoOp { .. } | ForkEntryError::NotPaused => {
                         BannerKind::Warning
@@ -556,8 +707,34 @@ impl ObserverSession {
         self.layout = restored_layout;
         self.playing = false;
         self.step_accumulator = 0.0;
-        self.metrics_cache = basic_graph_metrics(self.universe.view());
-        self.metrics_dirty = false;
+        self.last_exp_a = None;
+        self.last_exp_a_origin = None;
+        if self.selected_edge_source == Some(UniverseSource::ForkPerturbed)
+            || self
+                .selected_edge
+                .is_some_and(|eid| self.universe.view().edge(eid).is_none())
+        {
+            self.selected_edge = None;
+            self.selected_edge_source = None;
+        } else if self.selected_edge.is_some() {
+            self.selected_edge_source = Some(UniverseSource::Main);
+        } else {
+            self.selected_edge_source = None;
+        }
+        if self
+            .selected_event
+            .is_some_and(|ev| self.universe.view().history().event(ev).is_none())
+        {
+            self.selected_event = None;
+            self.dag_config.selected_event = None;
+            self.dag_config.use_neighborhood = false;
+        }
+        self.last_defects.clear();
+        self.last_defects_origin = None;
+        self.refresh_metrics_if_needed(true);
+        if self.show_defects {
+            self.refresh_defects_if_enabled();
+        }
         self.set_banner(
             BannerKind::Info,
             format!("Exited Fork & restored frozen snapshot (hash {restored_hash})."),
@@ -576,10 +753,8 @@ impl ObserverSession {
                 birth_depth: fork.inherited_birth_depth,
                 endpoints: fork.flipped_endpoints,
             });
-            DagFocusModel::build(fork.perturbed.view(), &cfg)
-        } else {
-            DagFocusModel::build(self.universe.view(), &cfg)
         }
+        DagFocusModel::build(self.dag_view(), &cfg)
     }
 
     /// Exports the main universe snapshot JSON.
@@ -628,37 +803,39 @@ impl ObserverSession {
             .map_err(|e| e.to_string())
     }
 
-    /// Runs Experiment A (effective dimension) read-only on the current active view.
+    /// Runs Experiment A (effective dimension) read-only on [`Self::telemetry_view`].
     pub fn run_experiment_a_now(&mut self) {
-        let view = match self.fork.as_ref() {
-            Some(fork) => fork.perturbed.view(),
-            None => self.universe.view(),
-        };
-        let report = run_experiment_a(view, &ExperimentAConfig::default());
+        let origin = self.telemetry_probe_origin();
+        let report = run_experiment_a(self.telemetry_view(), &ExperimentAConfig::default());
         let summary = match (report.d_eff, report.r_squared) {
-            (Some(d), Some(r2)) => format!("Exp A: d_eff={d:.3}, R^2={r2:.3}"),
+            (Some(d), Some(r2)) => {
+                format!("Exp A [{}]: d_eff={d:.3}, R^2={r2:.3}", origin.badge())
+            }
             _ => format!(
-                "Exp A: insufficient radii ({} valid points)",
+                "Exp A [{}]: insufficient radii ({} valid points)",
+                origin.badge(),
                 report.valid_radii_count
             ),
         };
         self.last_exp_a = Some(report);
+        self.last_exp_a_origin = Some(origin);
         self.set_banner(BannerKind::Info, summary);
     }
 
-    /// Runs Experiment C local defect detection read-only on the current main view.
+    /// Runs Experiment C local defect detection read-only on [`Self::telemetry_view`].
     pub fn run_defect_detection_now(&mut self) {
-        let view = match self.fork.as_ref() {
-            Some(fork) => fork.baseline.view(),
-            None => self.universe.view(),
-        };
-        let defects = detect_defect_clusters(view, &ExperimentCConfig::default());
+        let origin = self.telemetry_probe_origin();
+        let defects = detect_defect_clusters(self.telemetry_view(), &ExperimentCConfig::default());
         let count = defects.len();
         self.last_defects = defects;
+        self.last_defects_origin = Some(origin);
         self.show_defects = true;
         self.set_banner(
             BannerKind::Info,
-            format!("Exp C: detected {count} local defect cluster(s)."),
+            format!(
+                "Exp C [{}]: detected {count} local defect cluster(s).",
+                origin.badge()
+            ),
         );
     }
 
@@ -667,22 +844,95 @@ impl ObserverSession {
         self.status_banner = Some(StatusBanner { kind, message });
     }
 
+    fn advance_one_step(&mut self) -> bool {
+        if let Some(fork) = self.fork.as_mut() {
+            if fork.halted {
+                self.playing = false;
+                if let Some(summary) = fork.halt_summary.clone() {
+                    self.set_banner(BannerKind::Warning, summary);
+                }
+                return false;
+            }
+            fork.step_both();
+            if fork.halted {
+                self.playing = false;
+                let msg = fork
+                    .halt_summary
+                    .clone()
+                    .unwrap_or_else(|| "Fork replica halted.".to_owned());
+                self.set_banner(BannerKind::Warning, msg);
+            }
+            self.metrics_dirty = true;
+            return true;
+        }
+
+        if self.universe.view().last_status() != StepStatus::Active {
+            self.playing = false;
+            return false;
+        }
+
+        let outcome = match self.execution_mode {
+            ExecutionMode::MaximalDisjointBatch => self.universe.step_batch(),
+            ExecutionMode::SingleEvent => self.universe.step_single_event(),
+        };
+        self.metrics_dirty = true;
+        if outcome.status != StepStatus::Active {
+            self.playing = false;
+            self.set_banner(
+                BannerKind::Warning,
+                format!(
+                    "Universe halted at step {}: status={:?} (truncated={}).",
+                    self.universe.view().step_count(),
+                    outcome.status,
+                    outcome.truncated_batch
+                ),
+            );
+        }
+        true
+    }
+
+    fn telemetry_probe_origin(&self) -> ProbeOrigin {
+        ProbeOrigin {
+            source: self.telemetry_source(),
+            step: self.telemetry_view().step_count(),
+            fork_step: self.fork.as_ref().map(ForkSandbox::fork_step),
+        }
+    }
+
+    fn refresh_defects_if_enabled(&mut self) {
+        if !self.show_defects {
+            return;
+        }
+        let throttled = match self.fork.as_ref() {
+            Some(f) => f.baseline_layout.is_throttled(),
+            None => self.layout.is_throttled(),
+        };
+        if throttled {
+            return;
+        }
+        let origin = self.telemetry_probe_origin();
+        let defects = detect_defect_clusters(self.telemetry_view(), &ExperimentCConfig::default());
+        self.last_defects = defects;
+        self.last_defects_origin = Some(origin);
+    }
+
     fn refresh_metrics_if_needed(&mut self, force: bool) {
-        if !self.metrics_dirty && !force {
+        let target_step = self.telemetry_view().step_count();
+        if !force && !self.metrics_dirty && self.metrics_cache_step == target_step {
             return;
         }
         let throttled = match self.fork.as_ref() {
             Some(f) => f.baseline_layout.is_throttled() || f.perturbed_layout.is_throttled(),
             None => self.layout.is_throttled(),
         };
-        if !force && throttled && !self.metrics_frame_counter.is_multiple_of(8) {
+        let must_sync = force || !self.playing;
+        if !must_sync && throttled && !self.metrics_frame_counter.is_multiple_of(8) {
             return;
         }
-        let view = match self.fork.as_ref() {
-            Some(f) => f.baseline.view(),
-            None => self.universe.view(),
-        };
+        let view = self.telemetry_view();
+        let step = view.step_count();
         self.metrics_cache = basic_graph_metrics(view);
+        self.metrics_cache_step = step;
         self.metrics_dirty = false;
     }
 
@@ -716,14 +966,16 @@ impl ObserverSession {
         self.track = track;
         self.active_preset_id = preset_id;
         self.selected_edge = None;
+        self.selected_edge_source = None;
         self.selected_event = None;
         self.dag_config.selected_event = None;
         self.last_exp_a = None;
+        self.last_exp_a_origin = None;
         self.last_defects.clear();
+        self.last_defects_origin = None;
         self.layout.reset();
         self.layout.sync_from_view(self.universe.view());
-        self.metrics_cache = basic_graph_metrics(self.universe.view());
-        self.metrics_dirty = false;
+        self.refresh_metrics_if_needed(true);
         self.set_banner(BannerKind::Info, banner_msg);
         Ok(())
     }

@@ -9,6 +9,7 @@ use hrs_rules::{EdgeId, NodeId};
 
 use crate::fork::{ForkDiffVisualModel, ForkSandbox, ForkViewMode};
 use crate::layout::LayoutEngine2D;
+use crate::session::UniverseSource;
 
 /// Read-only 2D camera state for panning and zooming a graph viewport.
 #[derive(Debug, Clone, Copy)]
@@ -95,18 +96,22 @@ impl Camera2D {
 #[derive(Debug, Default)]
 pub struct GraphCanvasAction {
     pub clicked_edge: Option<EdgeId>,
+    pub clicked_edge_source: Option<UniverseSource>,
     pub hovered_edge: Option<EdgeId>,
 }
 
 /// Render options passed read-only from `ObserverSession` to graph canvases.
 #[derive(Debug, Clone)]
 pub struct GraphRenderOptions<'a> {
+    pub in_fork_mode: bool,
     pub show_edge_ids: bool,
     pub show_provenance_colors: bool,
     pub selected_edge: Option<EdgeId>,
+    pub selected_edge_source: Option<UniverseSource>,
     pub highlight_edges: &'a BTreeSet<EdgeId>,
     pub highlight_nodes: &'a BTreeSet<NodeId>,
     pub defect_nodes: &'a BTreeSet<NodeId>,
+    pub defects_source: Option<UniverseSource>,
     pub sync_side_by_side: bool,
 }
 
@@ -421,6 +426,8 @@ pub fn show_single_graph(
         let prov = view.resolve_edge_provenance(eid);
         let hint = if rec.endpoints[0] == rec.endpoints[1] {
             "Self-loop: flip is a no-op"
+        } else if opts.in_fork_mode {
+            "Click to inspect edge"
         } else {
             "Click to Fork & Flip"
         };
@@ -438,6 +445,7 @@ pub fn show_single_graph(
 
     GraphCanvasAction {
         clicked_edge,
+        clicked_edge_source: None,
         hovered_edge,
     }
 }
@@ -455,6 +463,49 @@ pub fn show_fork_canvas(
     let model = fork.visual_model();
     match model.effective_view_mode {
         ForkViewMode::SideBySide => {
+            let empty_edges: BTreeSet<EdgeId> = BTreeSet::new();
+            let empty_nodes: BTreeSet<NodeId> = BTreeSet::new();
+            let baseline_opts = GraphRenderOptions {
+                in_fork_mode: true,
+                show_edge_ids: opts.show_edge_ids,
+                show_provenance_colors: opts.show_provenance_colors,
+                selected_edge: if opts.selected_edge_source == Some(UniverseSource::ForkBaseline) {
+                    opts.selected_edge
+                } else {
+                    None
+                },
+                selected_edge_source: Some(UniverseSource::ForkBaseline),
+                highlight_edges: &empty_edges,
+                highlight_nodes: &empty_nodes,
+                defect_nodes: if opts.defects_source == Some(UniverseSource::ForkBaseline) {
+                    opts.defect_nodes
+                } else {
+                    &empty_nodes
+                },
+                defects_source: opts.defects_source,
+                sync_side_by_side: opts.sync_side_by_side,
+            };
+            let perturbed_opts = GraphRenderOptions {
+                in_fork_mode: true,
+                show_edge_ids: opts.show_edge_ids,
+                show_provenance_colors: opts.show_provenance_colors,
+                selected_edge: if opts.selected_edge_source == Some(UniverseSource::ForkPerturbed) {
+                    opts.selected_edge
+                } else {
+                    None
+                },
+                selected_edge_source: Some(UniverseSource::ForkPerturbed),
+                highlight_edges: opts.highlight_edges,
+                highlight_nodes: opts.highlight_nodes,
+                defect_nodes: if opts.defects_source == Some(UniverseSource::ForkPerturbed) {
+                    opts.defect_nodes
+                } else {
+                    &empty_nodes
+                },
+                defects_source: opts.defects_source,
+                sync_side_by_side: opts.sync_side_by_side,
+            };
+
             let mut action = GraphCanvasAction::default();
             let avail = ui.available_size();
             let half_w = ((avail.x - 6.0) * 0.5).max(120.0);
@@ -468,7 +519,7 @@ pub fn show_fork_canvas(
                             fork.baseline.view(),
                             &mut fork.baseline_layout,
                             main_camera,
-                            opts,
+                            &baseline_opts,
                             dragging_baseline,
                             Some(&format!(
                                 "Baseline | {:?} | edges {}",
@@ -478,6 +529,7 @@ pub fn show_fork_canvas(
                         );
                         if a.clicked_edge.is_some() {
                             action.clicked_edge = a.clicked_edge;
+                            action.clicked_edge_source = Some(UniverseSource::ForkBaseline);
                         }
                     },
                 );
@@ -494,7 +546,7 @@ pub fn show_fork_canvas(
                             fork.perturbed.view(),
                             &mut fork.perturbed_layout,
                             secondary_camera,
-                            opts,
+                            &perturbed_opts,
                             dragging_perturbed,
                             Some(&format!(
                                 "Perturbed (e{} flipped) | {:?} | edges {}",
@@ -505,6 +557,7 @@ pub fn show_fork_canvas(
                         );
                         if a.clicked_edge.is_some() {
                             action.clicked_edge = a.clicked_edge;
+                            action.clicked_edge_source = Some(UniverseSource::ForkPerturbed);
                         }
                     },
                 );
