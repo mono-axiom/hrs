@@ -1,0 +1,6770 @@
+{
+  "schema_version": "1.0.0",
+  "generated_by": "hrs-search v0.1.0",
+  "notes": "Curated v0.1.0 Rule Atlas selected from full dual-track discovery at commit 49135ac (6 primary-discovery core universes + 1 pure edge-reversal mechanism control cons-017-primary; zero baseline_control rules). Each representative entry covers its full-edge reverse dual R^rev (covers_reverse_dual=true). Self-dual conservative seeds (torus-12x12, chorded-ring-120) guarantee topological coverage only under Oldest-First, not bit-exact EdgeId-order equivalence.",
+  "scoring_config": {
+    "active_plateau_high": 0.25,
+    "active_plateau_low": 0.1,
+    "active_zero_high": 0.5,
+    "active_zero_low": 0.0,
+    "causal_logic_max_covered_ratio": 0.6,
+    "causal_logic_max_tvd": 0.1,
+    "causal_logic_min_stable_defects": 1,
+    "causal_stability_tvd_cap": 0.5,
+    "defect_count_cap": 5.0,
+    "defect_life_cap": 50.0,
+    "light_cone_covered_cap": 0.8,
+    "light_cone_speed_floor": 0.2,
+    "light_cone_speed_knee": 1.5,
+    "light_cone_speed_span": 2.5,
+    "manifold_dim_plateau_high": 3.5,
+    "manifold_dim_plateau_low": 1.5,
+    "manifold_dim_zero_high": 4.5,
+    "manifold_dim_zero_low": 0.5,
+    "manifold_r2_floor": 0.5,
+    "manifold_r2_span": 0.35,
+    "weight_active_balance": 0.25,
+    "weight_causal_stability_bonus": 0.15,
+    "weight_defect_persistence": 0.25,
+    "weight_light_cone_locality": 0.2,
+    "weight_manifold_geometry_bonus": 0.15
+  },
+  "metrics_config": {
+    "causal_drift": {
+      "conservative_target_batch": 200,
+      "control_seeds": [
+        "0x0000000000000001",
+        "0x0000000000000002",
+        "0x0000000000000003"
+      ],
+      "expanding_warmup_max_batches": 200
+    },
+    "e_warm": 2000,
+    "experiment_a": {
+      "conservative_eval_batch": 200,
+      "max_samples": 64,
+      "max_volume_fraction": 0.5,
+      "min_radius": 2,
+      "min_valid_points": 3,
+      "sample_seed": "0x00000000000000a1"
+    },
+    "experiment_b": {
+      "conservative_diameter_factor": 0.6,
+      "conservative_max_window": 20,
+      "conservative_min_window": 5,
+      "conservative_warmup_batches": 100,
+      "diameter_sample_nodes": 64,
+      "diameter_sample_seed": "0x00000000000000b1",
+      "early_checkpoint_batches": 5,
+      "exact_diameter_max_nodes": 512,
+      "expanding_warmup_max_batches": 200,
+      "expanding_window_batches": 20,
+      "max_covered_ratio": 0.8,
+      "max_early_front_speed": 3.0
+    },
+    "experiment_c": {
+      "degree_sigma_multiplier": 2.0,
+      "max_cluster_active_ratio": 0.15,
+      "min_jaccard": 0.3,
+      "min_stable_lifespan": 10
+    },
+    "experiment_d": {
+      "blowup_consecutive_batches": 5,
+      "blowup_min_edges": 100,
+      "blowup_r2_margin": 0.05,
+      "blowup_ratio_fraction": 0.7,
+      "conservative_batches": 1000,
+      "expanding_max_batches": 500,
+      "saturation_min_edges": 100
+    },
+    "schema_version": "1.0.0",
+    "scoring": {
+      "active_plateau_high": 0.25,
+      "active_plateau_low": 0.1,
+      "active_zero_high": 0.5,
+      "active_zero_low": 0.0,
+      "causal_logic_max_covered_ratio": 0.6,
+      "causal_logic_max_tvd": 0.1,
+      "causal_logic_min_stable_defects": 1,
+      "causal_stability_tvd_cap": 0.5,
+      "defect_count_cap": 5.0,
+      "defect_life_cap": 50.0,
+      "light_cone_covered_cap": 0.8,
+      "light_cone_speed_floor": 0.2,
+      "light_cone_speed_knee": 1.5,
+      "light_cone_speed_span": 2.5,
+      "manifold_dim_plateau_high": 3.5,
+      "manifold_dim_plateau_low": 1.5,
+      "manifold_dim_zero_high": 4.5,
+      "manifold_dim_zero_low": 0.5,
+      "manifold_r2_floor": 0.5,
+      "manifold_r2_span": 0.35,
+      "weight_active_balance": 0.25,
+      "weight_causal_stability_bonus": 0.15,
+      "weight_defect_persistence": 0.25,
+      "weight_light_cone_locality": 0.2,
+      "weight_manifold_geometry_bonus": 0.15
+    },
+    "short_cycle_window": 32
+  },
+  "limits": {
+    "e_hard": 20000,
+    "hub_min_edges": 100,
+    "max_backtrack_steps": 50000,
+    "max_candidates_per_step": 50000,
+    "max_full_event_log": 200000,
+    "max_hub_ratio": {
+      "denominator": 100,
+      "numerator": 20
+    }
+  },
+  "entries": [
+    {
+      "id": "exp-001-primary",
+      "name": "exp-001-primary — 1D Filament + 389 Defects (CLC)",
+      "track": "bounded_expanding",
+      "rule": {
+        "schema_version": "1.0.0",
+        "name": "inj1|v3+1|0>1,1>2=>0>3,1>3,2>0",
+        "arity": 2,
+        "injective": true,
+        "lhs_var_count": 3,
+        "new_vars": [
+          3
+        ],
+        "lhs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "rhs": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "covers_reverse_dual": true,
+      "causal_logic_candidate": true,
+      "total_score": 91.33579070201915,
+      "recommended_seed": {
+        "schema_version": "1.0.0",
+        "name": "minimal-path-2",
+        "arity": 2,
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "notes": "Curated v0.1.0 core universe (1D/2D/3D emergence trilogy #1/3): 1D filament-like expanding manifold (d_eff=1.127, R^2=0.9975) with 389 stable defects, tight light cone (cov=0.0172), and CLC=true. | pool=expanding_primary_2to3 (primary) | passed=2/2 applicable (3 no_initial_match) | covers R^rev | recommended_seed=minimal-path-2",
+      "rank": 1,
+      "pool_stage": "primary",
+      "pool_label": "expanding_primary_2to3",
+      "lhs_shape_id": "v3|0>1,1>2",
+      "canonical_rule_key": "inj1|v3+1|0>1,1>2=>0>3,1>3,2>0",
+      "applicable_seed_count": 2,
+      "passed_seed_count": 2,
+      "no_initial_match_seed_count": 3,
+      "causal_logic_seed_count": 2,
+      "causal_logic_seeds": [
+        "minimal-path-2",
+        "minimal-path-2-rev"
+      ],
+      "total_score_stats": {
+        "mean": 91.33579070201915,
+        "min": 91.29293522074423,
+        "median": 91.33579070201915
+      },
+      "sub_scores": {
+        "active_balance": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "defect_persistence": {
+          "mean": 0.99,
+          "min": 0.99,
+          "median": 0.99
+        },
+        "light_cone_locality": {
+          "mean": 0.978448275862069,
+          "min": 0.978448275862069,
+          "median": 0.978448275862069
+        },
+        "manifold_geometry_bonus": {
+          "mean": 0.6267205350413739,
+          "min": 0.6238635029563788,
+          "median": 0.6267205350413739
+        },
+        "causal_stability_bonus": {
+          "mean": 0.8410678106104772,
+          "min": 0.8410678106104772,
+          "median": 0.8410678106104772
+        }
+      },
+      "raw_metrics": {
+        "mean_active_saturation": {
+          "mean": 0.12054929305115107,
+          "min": 0.12054929305115107,
+          "median": 0.12054929305115107
+        },
+        "longest_defect_life": {
+          "mean": 49.0,
+          "min": 49.0,
+          "median": 49.0
+        },
+        "stable_defect_count": {
+          "mean": 389.0,
+          "min": 389.0,
+          "median": 389.0
+        },
+        "covered_ratio_end": {
+          "mean": 0.017241379310344827,
+          "min": 0.017241379310344827,
+          "median": 0.017241379310344827
+        },
+        "mean_front_speed": {
+          "mean": 0.6,
+          "min": 0.6,
+          "median": 0.6
+        },
+        "delta_e_end": {
+          "mean": 2.0,
+          "min": 2.0,
+          "median": 2.0
+        },
+        "r_front_end": {
+          "mean": 9.0,
+          "min": 9.0,
+          "median": 9.0
+        },
+        "d_eff": {
+          "valid_count": 2,
+          "mean": 1.126720535041374,
+          "min": 1.1238635029563788,
+          "median": 1.126720535041374
+        },
+        "r_squared": {
+          "valid_count": 2,
+          "mean": 0.9974925590260467,
+          "min": 0.9974412875602017,
+          "median": 0.9974925590260467
+        },
+        "lcc_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "tvd_mean": {
+          "mean": 0.07946609469476139,
+          "min": 0.07946609469476139,
+          "median": 0.07946609469476139
+        },
+        "final_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "min_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "per_seed_summaries": [
+        {
+          "seed_name": "minimal-path-2",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "minimal-path-2-rev"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 1.0,
+            "defect_persistence": 0.99,
+            "light_cone_locality": 0.978448275862069,
+            "manifold_geometry_bonus": 0.629577567126369,
+            "causal_stability_bonus": 0.8410678106104772,
+            "total_score": 91.37864618329408
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.12054929305115107,
+            "longest_defect_life": 49,
+            "stable_defect_count": 389,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 2,
+            "r_front_end": 9,
+            "covered_ratio_end": 0.017241379310344827,
+            "mean_front_speed": 0.6,
+            "d_eff": 1.129577567126369,
+            "r_squared": 0.9974412875602017,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.07946609469476139,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0x4161c102e04fa333",
+          "final_wl_hash_hex": "0xcace5efcd7f830ac"
+        },
+        {
+          "seed_name": "minimal-path-2-rev",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "minimal-path-2"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 1.0,
+            "defect_persistence": 0.99,
+            "light_cone_locality": 0.978448275862069,
+            "manifold_geometry_bonus": 0.6238635029563788,
+            "causal_stability_bonus": 0.8410678106104772,
+            "total_score": 91.29293522074423
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.12054929305115107,
+            "longest_defect_life": 49,
+            "stable_defect_count": 389,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 2,
+            "r_front_end": 9,
+            "covered_ratio_end": 0.017241379310344827,
+            "mean_front_speed": 0.6,
+            "d_eff": 1.1238635029563788,
+            "r_squared": 0.9975438304918918,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.07946609469476139,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0x4306b7b5e5067d8a",
+          "final_wl_hash_hex": "0xcace5efcd7f830ac"
+        }
+      ]
+    },
+    {
+      "id": "exp-002-primary",
+      "name": "exp-002-primary — 2D Emergent Manifold (CLC)",
+      "track": "bounded_expanding",
+      "rule": {
+        "schema_version": "1.0.0",
+        "name": "inj1|v3+1|0>1,1>2=>0>1,2>0,2>3",
+        "arity": 2,
+        "injective": true,
+        "lhs_var_count": 3,
+        "new_vars": [
+          3
+        ],
+        "lhs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "rhs": [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      "covers_reverse_dual": true,
+      "causal_logic_candidate": true,
+      "total_score": 71.0330722535657,
+      "recommended_seed": {
+        "schema_version": "1.0.0",
+        "name": "minimal-path-2",
+        "arity": 2,
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "notes": "Curated v0.1.0 core universe (1D/2D/3D emergence trilogy #2/3): near-2D emergent manifold (d_eff=1.945, R^2=0.9971) grown from the minimal 2-edge path seed with tight light cone (cov=0.0109), TVD=0.0781, and CLC=true. | pool=expanding_primary_2to3 (primary) | passed=2/2 applicable (3 no_initial_match) | covers R^rev | recommended_seed=minimal-path-2",
+      "rank": 2,
+      "pool_stage": "primary",
+      "pool_label": "expanding_primary_2to3",
+      "lhs_shape_id": "v3|0>1,1>2",
+      "canonical_rule_key": "inj1|v3+1|0>1,1>2=>0>1,2>0,2>3",
+      "applicable_seed_count": 2,
+      "passed_seed_count": 2,
+      "no_initial_match_seed_count": 3,
+      "causal_logic_seed_count": 2,
+      "causal_logic_seeds": [
+        "minimal-path-2",
+        "minimal-path-2-rev"
+      ],
+      "total_score_stats": {
+        "mean": 71.0330722535657,
+        "min": 71.0330722535657,
+        "median": 71.0330722535657
+      },
+      "sub_scores": {
+        "active_balance": {
+          "mean": 0.7459891522364894,
+          "min": 0.7459891522364894,
+          "median": 0.7459891522364894
+        },
+        "defect_persistence": {
+          "mean": 0.2,
+          "min": 0.2,
+          "median": 0.2
+        },
+        "light_cone_locality": {
+          "mean": 0.9863883847549909,
+          "min": 0.9863883847549909,
+          "median": 0.9863883847549909
+        },
+        "manifold_geometry_bonus": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "causal_stability_bonus": {
+          "mean": 0.8437050501702437,
+          "min": 0.8437050501702437,
+          "median": 0.8437050501702437
+        }
+      },
+      "raw_metrics": {
+        "mean_active_saturation": {
+          "mean": 0.31350271194087764,
+          "min": 0.31350271194087764,
+          "median": 0.31350271194087764
+        },
+        "longest_defect_life": {
+          "mean": 10.0,
+          "min": 10.0,
+          "median": 10.0
+        },
+        "stable_defect_count": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "covered_ratio_end": {
+          "mean": 0.010889292196007259,
+          "min": 0.010889292196007259,
+          "median": 0.010889292196007259
+        },
+        "mean_front_speed": {
+          "mean": 0.8,
+          "min": 0.8,
+          "median": 0.8
+        },
+        "delta_e_end": {
+          "mean": 24.0,
+          "min": 24.0,
+          "median": 24.0
+        },
+        "r_front_end": {
+          "mean": 5.0,
+          "min": 5.0,
+          "median": 5.0
+        },
+        "d_eff": {
+          "valid_count": 2,
+          "mean": 1.9448376591054992,
+          "min": 1.9448376591054992,
+          "median": 1.9448376591054992
+        },
+        "r_squared": {
+          "valid_count": 2,
+          "mean": 0.9970906675611995,
+          "min": 0.9970906675611995,
+          "median": 0.9970906675611995
+        },
+        "lcc_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "tvd_mean": {
+          "mean": 0.07814747491487818,
+          "min": 0.07814747491487818,
+          "median": 0.07814747491487818
+        },
+        "final_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "min_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "per_seed_summaries": [
+        {
+          "seed_name": "minimal-path-2",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "minimal-path-2-rev"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 0.7459891522364894,
+            "defect_persistence": 0.2,
+            "light_cone_locality": 0.9863883847549909,
+            "manifold_geometry_bonus": 1.0,
+            "causal_stability_bonus": 0.8437050501702437,
+            "total_score": 71.0330722535657
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.31350271194087764,
+            "longest_defect_life": 10,
+            "stable_defect_count": 1,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 24,
+            "r_front_end": 5,
+            "covered_ratio_end": 0.010889292196007259,
+            "mean_front_speed": 0.8,
+            "d_eff": 1.9448376591054992,
+            "r_squared": 0.9970906675611995,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.07814747491487818,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0x4b40bf2846ed133e",
+          "final_wl_hash_hex": "0xd54cbe6af2b041c7"
+        },
+        {
+          "seed_name": "minimal-path-2-rev",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "minimal-path-2"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 0.7459891522364894,
+            "defect_persistence": 0.2,
+            "light_cone_locality": 0.9863883847549909,
+            "manifold_geometry_bonus": 1.0,
+            "causal_stability_bonus": 0.8437050501702437,
+            "total_score": 71.0330722535657
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.31350271194087764,
+            "longest_defect_life": 10,
+            "stable_defect_count": 1,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 24,
+            "r_front_end": 5,
+            "covered_ratio_end": 0.010889292196007259,
+            "mean_front_speed": 0.8,
+            "d_eff": 1.9448376591054992,
+            "r_squared": 0.9970906675611995,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.07814747491487818,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0xc6be308060cb67a6",
+          "final_wl_hash_hex": "0xd54cbe6af2b041c7"
+        }
+      ]
+    },
+    {
+      "id": "exp-004-primary",
+      "name": "exp-004-primary — 3D Emergent Manifold (TVD=0)",
+      "track": "bounded_expanding",
+      "rule": {
+        "schema_version": "1.0.0",
+        "name": "inj1|v3+1|0>1,1>2=>1>3,2>0,3>0",
+        "arity": 2,
+        "injective": true,
+        "lhs_var_count": 3,
+        "new_vars": [
+          3
+        ],
+        "lhs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "rhs": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      "covers_reverse_dual": true,
+      "causal_logic_candidate": false,
+      "total_score": 59.32175303055013,
+      "recommended_seed": {
+        "schema_version": "1.0.0",
+        "name": "minimal-path-2",
+        "arity": 2,
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "notes": "Curated v0.1.0 core universe (1D/2D/3D emergence trilogy #3/3): 3D-like expanding manifold (d_eff=3.087, R^2=0.9860) with strict causal degree invariance (TVD=0.0000) and tight light cone (cov=0.0127); CLC=false solely because Exp C stable_defect_count=0. | pool=expanding_primary_2to3 (primary) | passed=2/2 applicable (3 no_initial_match) | covers R^rev | recommended_seed=minimal-path-2",
+      "rank": 4,
+      "pool_stage": "primary",
+      "pool_label": "expanding_primary_2to3",
+      "lhs_shape_id": "v3|0>1,1>2",
+      "canonical_rule_key": "inj1|v3+1|0>1,1>2=>1>3,2>0,3>0",
+      "applicable_seed_count": 2,
+      "passed_seed_count": 2,
+      "no_initial_match_seed_count": 3,
+      "causal_logic_seed_count": 0,
+      "causal_logic_seeds": [],
+      "total_score_stats": {
+        "mean": 59.32175303055013,
+        "min": 59.32175303055013,
+        "median": 59.32175303055013
+      },
+      "sub_scores": {
+        "active_balance": {
+          "mean": 0.38559027777777777,
+          "min": 0.38559027777777777,
+          "median": 0.38559027777777777
+        },
+        "defect_persistence": {
+          "mean": 0.0,
+          "min": 0.0,
+          "median": 0.0
+        },
+        "light_cone_locality": {
+          "mean": 0.9840998043052838,
+          "min": 0.9840998043052838,
+          "median": 0.9840998043052838
+        },
+        "manifold_geometry_bonus": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "causal_stability_bonus": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "raw_metrics": {
+        "mean_active_saturation": {
+          "mean": 0.40360243055555556,
+          "min": 0.40360243055555556,
+          "median": 0.40360243055555556
+        },
+        "longest_defect_life": {
+          "mean": 0.0,
+          "min": 0.0,
+          "median": 0.0
+        },
+        "stable_defect_count": {
+          "mean": 0.0,
+          "min": 0.0,
+          "median": 0.0
+        },
+        "covered_ratio_end": {
+          "mean": 0.012720156555772993,
+          "min": 0.012720156555772993,
+          "median": 0.012720156555772993
+        },
+        "mean_front_speed": {
+          "mean": 0.6,
+          "min": 0.6,
+          "median": 0.6
+        },
+        "delta_e_end": {
+          "mean": 26.0,
+          "min": 26.0,
+          "median": 26.0
+        },
+        "r_front_end": {
+          "mean": 3.0,
+          "min": 3.0,
+          "median": 3.0
+        },
+        "d_eff": {
+          "valid_count": 2,
+          "mean": 3.08677660695808,
+          "min": 3.08677660695808,
+          "median": 3.08677660695808
+        },
+        "r_squared": {
+          "valid_count": 2,
+          "mean": 0.985967836850779,
+          "min": 0.985967836850779,
+          "median": 0.985967836850779
+        },
+        "lcc_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "tvd_mean": {
+          "mean": 0.0,
+          "min": 0.0,
+          "median": 0.0
+        },
+        "final_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "min_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "per_seed_summaries": [
+        {
+          "seed_name": "minimal-path-2",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "minimal-path-2-rev"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 0.38559027777777777,
+            "defect_persistence": 0.0,
+            "light_cone_locality": 0.9840998043052838,
+            "manifold_geometry_bonus": 1.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 59.32175303055013
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.40360243055555556,
+            "longest_defect_life": 0,
+            "stable_defect_count": 0,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 26,
+            "r_front_end": 3,
+            "covered_ratio_end": 0.012720156555772993,
+            "mean_front_speed": 0.6,
+            "d_eff": 3.08677660695808,
+            "r_squared": 0.985967836850779,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": false,
+          "final_state_hash_hex": "0x88dcada0ac583761",
+          "final_wl_hash_hex": "0xda52ae6770cd56f1"
+        },
+        {
+          "seed_name": "minimal-path-2-rev",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "minimal-path-2"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 0.38559027777777777,
+            "defect_persistence": 0.0,
+            "light_cone_locality": 0.9840998043052838,
+            "manifold_geometry_bonus": 1.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 59.32175303055013
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.40360243055555556,
+            "longest_defect_life": 0,
+            "stable_defect_count": 0,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 26,
+            "r_front_end": 3,
+            "covered_ratio_end": 0.012720156555772993,
+            "mean_front_speed": 0.6,
+            "d_eff": 3.08677660695808,
+            "r_squared": 0.985967836850779,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": false,
+          "final_state_hash_hex": "0x2ccf5d4dbb9dc96a",
+          "final_wl_hash_hex": "0xda52ae6770cd56f1"
+        }
+      ]
+    },
+    {
+      "id": "cons-001-primary",
+      "name": "cons-001-primary — True Rewiring + 1000-Batch Defects (CLC)",
+      "track": "conservative",
+      "rule": {
+        "schema_version": "1.0.0",
+        "name": "inj1|v4+0|0>1,0>2,3>0=>0>1,0>3,3>0",
+        "arity": 2,
+        "injective": true,
+        "lhs_var_count": 4,
+        "new_vars": [],
+        "lhs": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            3,
+            0
+          ]
+        ],
+        "rhs": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      "covers_reverse_dual": true,
+      "causal_logic_candidate": true,
+      "total_score": 92.82666666666633,
+      "recommended_seed": {
+        "schema_version": "1.0.0",
+        "name": "random-2out-150",
+        "arity": 2,
+        "edges": [
+          [
+            0,
+            54
+          ],
+          [
+            0,
+            78
+          ],
+          [
+            1,
+            60
+          ],
+          [
+            1,
+            128
+          ],
+          [
+            2,
+            103
+          ],
+          [
+            2,
+            134
+          ],
+          [
+            3,
+            21
+          ],
+          [
+            3,
+            40
+          ],
+          [
+            4,
+            90
+          ],
+          [
+            4,
+            64
+          ],
+          [
+            5,
+            82
+          ],
+          [
+            5,
+            72
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            6,
+            115
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            55
+          ],
+          [
+            8,
+            50
+          ],
+          [
+            8,
+            123
+          ],
+          [
+            9,
+            17
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            26
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            11,
+            42
+          ],
+          [
+            12,
+            47
+          ],
+          [
+            12,
+            129
+          ],
+          [
+            13,
+            136
+          ],
+          [
+            13,
+            80
+          ],
+          [
+            14,
+            16
+          ],
+          [
+            14,
+            19
+          ],
+          [
+            15,
+            135
+          ],
+          [
+            15,
+            98
+          ],
+          [
+            16,
+            115
+          ],
+          [
+            16,
+            60
+          ],
+          [
+            17,
+            15
+          ],
+          [
+            17,
+            31
+          ],
+          [
+            18,
+            64
+          ],
+          [
+            18,
+            147
+          ],
+          [
+            19,
+            27
+          ],
+          [
+            19,
+            124
+          ],
+          [
+            20,
+            59
+          ],
+          [
+            20,
+            8
+          ],
+          [
+            21,
+            119
+          ],
+          [
+            21,
+            89
+          ],
+          [
+            22,
+            19
+          ],
+          [
+            22,
+            91
+          ],
+          [
+            23,
+            128
+          ],
+          [
+            23,
+            22
+          ],
+          [
+            24,
+            85
+          ],
+          [
+            24,
+            119
+          ],
+          [
+            25,
+            34
+          ],
+          [
+            25,
+            54
+          ],
+          [
+            26,
+            104
+          ],
+          [
+            26,
+            105
+          ],
+          [
+            27,
+            145
+          ],
+          [
+            27,
+            139
+          ],
+          [
+            28,
+            81
+          ],
+          [
+            28,
+            130
+          ],
+          [
+            29,
+            36
+          ],
+          [
+            29,
+            24
+          ],
+          [
+            30,
+            57
+          ],
+          [
+            30,
+            54
+          ],
+          [
+            31,
+            101
+          ],
+          [
+            31,
+            36
+          ],
+          [
+            32,
+            113
+          ],
+          [
+            32,
+            122
+          ],
+          [
+            33,
+            29
+          ],
+          [
+            33,
+            15
+          ],
+          [
+            34,
+            117
+          ],
+          [
+            34,
+            106
+          ],
+          [
+            35,
+            79
+          ],
+          [
+            35,
+            73
+          ],
+          [
+            36,
+            141
+          ],
+          [
+            36,
+            79
+          ],
+          [
+            37,
+            103
+          ],
+          [
+            37,
+            78
+          ],
+          [
+            38,
+            115
+          ],
+          [
+            38,
+            98
+          ],
+          [
+            39,
+            92
+          ],
+          [
+            39,
+            76
+          ],
+          [
+            40,
+            131
+          ],
+          [
+            40,
+            12
+          ],
+          [
+            41,
+            40
+          ],
+          [
+            41,
+            132
+          ],
+          [
+            42,
+            34
+          ],
+          [
+            42,
+            119
+          ],
+          [
+            43,
+            52
+          ],
+          [
+            43,
+            144
+          ],
+          [
+            44,
+            141
+          ],
+          [
+            44,
+            102
+          ],
+          [
+            45,
+            82
+          ],
+          [
+            45,
+            27
+          ],
+          [
+            46,
+            14
+          ],
+          [
+            46,
+            125
+          ],
+          [
+            47,
+            123
+          ],
+          [
+            47,
+            112
+          ],
+          [
+            48,
+            149
+          ],
+          [
+            48,
+            34
+          ],
+          [
+            49,
+            110
+          ],
+          [
+            49,
+            92
+          ],
+          [
+            50,
+            47
+          ],
+          [
+            50,
+            86
+          ],
+          [
+            51,
+            91
+          ],
+          [
+            51,
+            37
+          ],
+          [
+            52,
+            5
+          ],
+          [
+            52,
+            43
+          ],
+          [
+            53,
+            93
+          ],
+          [
+            53,
+            122
+          ],
+          [
+            54,
+            110
+          ],
+          [
+            54,
+            124
+          ],
+          [
+            55,
+            18
+          ],
+          [
+            55,
+            3
+          ],
+          [
+            56,
+            120
+          ],
+          [
+            56,
+            113
+          ],
+          [
+            57,
+            12
+          ],
+          [
+            57,
+            26
+          ],
+          [
+            58,
+            107
+          ],
+          [
+            58,
+            127
+          ],
+          [
+            59,
+            99
+          ],
+          [
+            59,
+            80
+          ],
+          [
+            60,
+            29
+          ],
+          [
+            60,
+            63
+          ],
+          [
+            61,
+            5
+          ],
+          [
+            61,
+            91
+          ],
+          [
+            62,
+            43
+          ],
+          [
+            62,
+            90
+          ],
+          [
+            63,
+            8
+          ],
+          [
+            63,
+            92
+          ],
+          [
+            64,
+            98
+          ],
+          [
+            64,
+            32
+          ],
+          [
+            65,
+            12
+          ],
+          [
+            65,
+            15
+          ],
+          [
+            66,
+            97
+          ],
+          [
+            66,
+            129
+          ],
+          [
+            67,
+            119
+          ],
+          [
+            67,
+            3
+          ],
+          [
+            68,
+            118
+          ],
+          [
+            68,
+            45
+          ],
+          [
+            69,
+            20
+          ],
+          [
+            69,
+            1
+          ],
+          [
+            70,
+            133
+          ],
+          [
+            70,
+            103
+          ],
+          [
+            71,
+            121
+          ],
+          [
+            71,
+            117
+          ],
+          [
+            72,
+            93
+          ],
+          [
+            72,
+            99
+          ],
+          [
+            73,
+            80
+          ],
+          [
+            73,
+            54
+          ],
+          [
+            74,
+            127
+          ],
+          [
+            74,
+            145
+          ],
+          [
+            75,
+            4
+          ],
+          [
+            75,
+            79
+          ],
+          [
+            76,
+            64
+          ],
+          [
+            76,
+            1
+          ],
+          [
+            77,
+            7
+          ],
+          [
+            77,
+            34
+          ],
+          [
+            78,
+            10
+          ],
+          [
+            78,
+            74
+          ],
+          [
+            79,
+            17
+          ],
+          [
+            79,
+            82
+          ],
+          [
+            80,
+            53
+          ],
+          [
+            80,
+            48
+          ],
+          [
+            81,
+            54
+          ],
+          [
+            81,
+            6
+          ],
+          [
+            82,
+            140
+          ],
+          [
+            82,
+            30
+          ],
+          [
+            83,
+            3
+          ],
+          [
+            83,
+            60
+          ],
+          [
+            84,
+            108
+          ],
+          [
+            84,
+            121
+          ],
+          [
+            85,
+            115
+          ],
+          [
+            85,
+            87
+          ],
+          [
+            86,
+            97
+          ],
+          [
+            86,
+            18
+          ],
+          [
+            87,
+            46
+          ],
+          [
+            87,
+            61
+          ],
+          [
+            88,
+            126
+          ],
+          [
+            88,
+            69
+          ],
+          [
+            89,
+            96
+          ],
+          [
+            89,
+            41
+          ],
+          [
+            90,
+            24
+          ],
+          [
+            90,
+            106
+          ],
+          [
+            91,
+            36
+          ],
+          [
+            91,
+            81
+          ],
+          [
+            92,
+            109
+          ],
+          [
+            92,
+            33
+          ],
+          [
+            93,
+            88
+          ],
+          [
+            93,
+            70
+          ],
+          [
+            94,
+            81
+          ],
+          [
+            94,
+            51
+          ],
+          [
+            95,
+            72
+          ],
+          [
+            95,
+            100
+          ],
+          [
+            96,
+            18
+          ],
+          [
+            96,
+            131
+          ],
+          [
+            97,
+            79
+          ],
+          [
+            97,
+            61
+          ],
+          [
+            98,
+            34
+          ],
+          [
+            98,
+            129
+          ],
+          [
+            99,
+            54
+          ],
+          [
+            99,
+            109
+          ],
+          [
+            100,
+            1
+          ],
+          [
+            100,
+            79
+          ],
+          [
+            101,
+            107
+          ],
+          [
+            101,
+            2
+          ],
+          [
+            102,
+            126
+          ],
+          [
+            102,
+            139
+          ],
+          [
+            103,
+            112
+          ],
+          [
+            103,
+            18
+          ],
+          [
+            104,
+            70
+          ],
+          [
+            104,
+            27
+          ],
+          [
+            105,
+            119
+          ],
+          [
+            105,
+            58
+          ],
+          [
+            106,
+            87
+          ],
+          [
+            106,
+            69
+          ],
+          [
+            107,
+            10
+          ],
+          [
+            107,
+            117
+          ],
+          [
+            108,
+            106
+          ],
+          [
+            108,
+            148
+          ],
+          [
+            109,
+            101
+          ],
+          [
+            109,
+            65
+          ],
+          [
+            110,
+            52
+          ],
+          [
+            110,
+            31
+          ],
+          [
+            111,
+            6
+          ],
+          [
+            111,
+            44
+          ],
+          [
+            112,
+            26
+          ],
+          [
+            112,
+            12
+          ],
+          [
+            113,
+            12
+          ],
+          [
+            113,
+            56
+          ],
+          [
+            114,
+            134
+          ],
+          [
+            114,
+            143
+          ],
+          [
+            115,
+            77
+          ],
+          [
+            115,
+            117
+          ],
+          [
+            116,
+            31
+          ],
+          [
+            116,
+            71
+          ],
+          [
+            117,
+            76
+          ],
+          [
+            117,
+            99
+          ],
+          [
+            118,
+            64
+          ],
+          [
+            118,
+            37
+          ],
+          [
+            119,
+            51
+          ],
+          [
+            119,
+            138
+          ],
+          [
+            120,
+            43
+          ],
+          [
+            120,
+            37
+          ],
+          [
+            121,
+            48
+          ],
+          [
+            121,
+            78
+          ],
+          [
+            122,
+            78
+          ],
+          [
+            122,
+            120
+          ],
+          [
+            123,
+            73
+          ],
+          [
+            123,
+            91
+          ],
+          [
+            124,
+            126
+          ],
+          [
+            124,
+            4
+          ],
+          [
+            125,
+            131
+          ],
+          [
+            125,
+            127
+          ],
+          [
+            126,
+            15
+          ],
+          [
+            126,
+            93
+          ],
+          [
+            127,
+            96
+          ],
+          [
+            127,
+            145
+          ],
+          [
+            128,
+            9
+          ],
+          [
+            128,
+            38
+          ],
+          [
+            129,
+            125
+          ],
+          [
+            129,
+            26
+          ],
+          [
+            130,
+            99
+          ],
+          [
+            130,
+            28
+          ],
+          [
+            131,
+            99
+          ],
+          [
+            131,
+            38
+          ],
+          [
+            132,
+            75
+          ],
+          [
+            132,
+            114
+          ],
+          [
+            133,
+            22
+          ],
+          [
+            133,
+            1
+          ],
+          [
+            134,
+            36
+          ],
+          [
+            134,
+            38
+          ],
+          [
+            135,
+            51
+          ],
+          [
+            135,
+            50
+          ],
+          [
+            136,
+            69
+          ],
+          [
+            136,
+            117
+          ],
+          [
+            137,
+            82
+          ],
+          [
+            137,
+            74
+          ],
+          [
+            138,
+            42
+          ],
+          [
+            138,
+            59
+          ],
+          [
+            139,
+            32
+          ],
+          [
+            139,
+            62
+          ],
+          [
+            140,
+            9
+          ],
+          [
+            140,
+            94
+          ],
+          [
+            141,
+            99
+          ],
+          [
+            141,
+            103
+          ],
+          [
+            142,
+            1
+          ],
+          [
+            142,
+            74
+          ],
+          [
+            143,
+            92
+          ],
+          [
+            143,
+            125
+          ],
+          [
+            144,
+            137
+          ],
+          [
+            144,
+            89
+          ],
+          [
+            145,
+            34
+          ],
+          [
+            145,
+            64
+          ],
+          [
+            146,
+            45
+          ],
+          [
+            146,
+            79
+          ],
+          [
+            147,
+            85
+          ],
+          [
+            147,
+            9
+          ],
+          [
+            148,
+            48
+          ],
+          [
+            148,
+            45
+          ],
+          [
+            149,
+            101
+          ],
+          [
+            149,
+            125
+          ]
+        ]
+      },
+      "notes": "Curated v0.1.0 core universe (conservative #1 overall, score=92.83): true topological rewiring (drops edge (0,2) and rewires to (0,3), dropped_vars=[2], non-degree-preserving) with 1000-batch defect persistence (11 stable defects), fractal d_eff=1.674 (R^2=0.9932), cov=0.0100, and CLC=true on random-2out-150. | pool=conservative_primary_3to3 (primary) | passed=1/4 applicable | covers R^rev | recommended_seed=random-2out-150",
+      "rank": 1,
+      "pool_stage": "primary",
+      "pool_label": "conservative_primary_3to3",
+      "lhs_shape_id": "v4|0>1,0>2,3>0",
+      "canonical_rule_key": "inj1|v4+0|0>1,0>2,3>0=>0>1,0>3,3>0",
+      "applicable_seed_count": 4,
+      "passed_seed_count": 1,
+      "no_initial_match_seed_count": 0,
+      "causal_logic_seed_count": 1,
+      "causal_logic_seeds": [
+        "random-2out-150"
+      ],
+      "total_score_stats": {
+        "mean": 92.82666666666633,
+        "min": 92.82666666666633,
+        "median": 92.82666666666633
+      },
+      "sub_scores": {
+        "active_balance": {
+          "mean": 0.8057333333333196,
+          "min": 0.8057333333333196,
+          "median": 0.8057333333333196
+        },
+        "defect_persistence": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "light_cone_locality": {
+          "mean": 0.9875,
+          "min": 0.9875,
+          "median": 0.9875
+        },
+        "manifold_geometry_bonus": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "causal_stability_bonus": {
+          "mean": 0.8622222222222222,
+          "min": 0.8622222222222222,
+          "median": 0.8622222222222222
+        }
+      },
+      "raw_metrics": {
+        "mean_active_saturation": {
+          "mean": 0.08057333333333197,
+          "min": 0.08057333333333197,
+          "median": 0.08057333333333197
+        },
+        "longest_defect_life": {
+          "mean": 1000.0,
+          "min": 1000.0,
+          "median": 1000.0
+        },
+        "stable_defect_count": {
+          "mean": 11.0,
+          "min": 11.0,
+          "median": 11.0
+        },
+        "covered_ratio_end": {
+          "mean": 0.01,
+          "min": 0.01,
+          "median": 0.01
+        },
+        "mean_front_speed": {
+          "mean": 0.2,
+          "min": 0.2,
+          "median": 0.2
+        },
+        "delta_e_end": {
+          "mean": 6.0,
+          "min": 6.0,
+          "median": 6.0
+        },
+        "r_front_end": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "d_eff": {
+          "valid_count": 1,
+          "mean": 1.6741405705700148,
+          "min": 1.6741405705700148,
+          "median": 1.6741405705700148
+        },
+        "r_squared": {
+          "valid_count": 1,
+          "mean": 0.9932301193077674,
+          "min": 0.9932301193077674,
+          "median": 0.9932301193077674
+        },
+        "lcc_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "tvd_mean": {
+          "mean": 0.06888888888888889,
+          "min": 0.06888888888888889,
+          "median": 0.06888888888888889
+        },
+        "final_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "min_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "per_seed_summaries": [
+        {
+          "seed_name": "torus-12x12",
+          "reverse_closure": {
+            "kind": "self_dual_topology_only",
+            "caveat": "Graph-theoretically self-dual; under Oldest-First, guarantees topological coverage only, not bit-exact EdgeId-order equivalence."
+          },
+          "stage1_passed": false,
+          "stage2_executed": false,
+          "passed_hard_gate": false,
+          "experiment_b_passed": false,
+          "experiment_d_passed": false,
+          "failure_reason": "stage1: short_cycle_detected",
+          "scores": null,
+          "raw_metrics": null,
+          "causal_logic_candidate": false
+        },
+        {
+          "seed_name": "chorded-ring-120",
+          "reverse_closure": {
+            "kind": "self_dual_topology_only",
+            "caveat": "Graph-theoretically self-dual; under Oldest-First, guarantees topological coverage only, not bit-exact EdgeId-order equivalence."
+          },
+          "stage1_passed": false,
+          "stage2_executed": false,
+          "passed_hard_gate": false,
+          "experiment_b_passed": false,
+          "experiment_d_passed": false,
+          "failure_reason": "stage1: short_cycle_detected",
+          "scores": null,
+          "raw_metrics": null,
+          "causal_logic_candidate": false
+        },
+        {
+          "seed_name": "random-2out-150",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "random-2in-150"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 0.8057333333333196,
+            "defect_persistence": 1.0,
+            "light_cone_locality": 0.9875,
+            "manifold_geometry_bonus": 1.0,
+            "causal_stability_bonus": 0.8622222222222222,
+            "total_score": 92.82666666666633
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.08057333333333197,
+            "longest_defect_life": 1000,
+            "stable_defect_count": 11,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 6,
+            "r_front_end": 1,
+            "covered_ratio_end": 0.01,
+            "mean_front_speed": 0.2,
+            "d_eff": 1.6741405705700148,
+            "r_squared": 0.9932301193077674,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.06888888888888889,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0x7e981c404ac20f23",
+          "final_wl_hash_hex": "0x8fcf3fc6583ec84c"
+        },
+        {
+          "seed_name": "random-2in-150",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "random-2out-150"
+          },
+          "stage1_passed": false,
+          "stage2_executed": false,
+          "passed_hard_gate": false,
+          "experiment_b_passed": false,
+          "experiment_d_passed": false,
+          "failure_reason": "stage1: short_cycle_detected",
+          "scores": null,
+          "raw_metrics": null,
+          "causal_logic_candidate": false
+        }
+      ]
+    },
+    {
+      "id": "cons-003-primary",
+      "name": "cons-003-primary — ~2D Star Rewiring + INV-06 Detach (CLC)",
+      "track": "conservative",
+      "rule": {
+        "schema_version": "1.0.0",
+        "name": "inj1|v4+0|0>1,0>2,0>3=>1>2,1>3,2>1",
+        "arity": 2,
+        "injective": true,
+        "lhs_var_count": 4,
+        "new_vars": [],
+        "lhs": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "rhs": [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      "covers_reverse_dual": true,
+      "causal_logic_candidate": true,
+      "total_score": 86.6,
+      "recommended_seed": {
+        "schema_version": "1.0.0",
+        "name": "random-2in-150",
+        "arity": 2,
+        "edges": [
+          [
+            54,
+            0
+          ],
+          [
+            78,
+            0
+          ],
+          [
+            60,
+            1
+          ],
+          [
+            128,
+            1
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            134,
+            2
+          ],
+          [
+            21,
+            3
+          ],
+          [
+            40,
+            3
+          ],
+          [
+            90,
+            4
+          ],
+          [
+            64,
+            4
+          ],
+          [
+            82,
+            5
+          ],
+          [
+            72,
+            5
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            115,
+            6
+          ],
+          [
+            0,
+            7
+          ],
+          [
+            55,
+            7
+          ],
+          [
+            50,
+            8
+          ],
+          [
+            123,
+            8
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            26,
+            10
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            9,
+            11
+          ],
+          [
+            42,
+            11
+          ],
+          [
+            47,
+            12
+          ],
+          [
+            129,
+            12
+          ],
+          [
+            136,
+            13
+          ],
+          [
+            80,
+            13
+          ],
+          [
+            16,
+            14
+          ],
+          [
+            19,
+            14
+          ],
+          [
+            135,
+            15
+          ],
+          [
+            98,
+            15
+          ],
+          [
+            115,
+            16
+          ],
+          [
+            60,
+            16
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            31,
+            17
+          ],
+          [
+            64,
+            18
+          ],
+          [
+            147,
+            18
+          ],
+          [
+            27,
+            19
+          ],
+          [
+            124,
+            19
+          ],
+          [
+            59,
+            20
+          ],
+          [
+            8,
+            20
+          ],
+          [
+            119,
+            21
+          ],
+          [
+            89,
+            21
+          ],
+          [
+            19,
+            22
+          ],
+          [
+            91,
+            22
+          ],
+          [
+            128,
+            23
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            85,
+            24
+          ],
+          [
+            119,
+            24
+          ],
+          [
+            34,
+            25
+          ],
+          [
+            54,
+            25
+          ],
+          [
+            104,
+            26
+          ],
+          [
+            105,
+            26
+          ],
+          [
+            145,
+            27
+          ],
+          [
+            139,
+            27
+          ],
+          [
+            81,
+            28
+          ],
+          [
+            130,
+            28
+          ],
+          [
+            36,
+            29
+          ],
+          [
+            24,
+            29
+          ],
+          [
+            57,
+            30
+          ],
+          [
+            54,
+            30
+          ],
+          [
+            101,
+            31
+          ],
+          [
+            36,
+            31
+          ],
+          [
+            113,
+            32
+          ],
+          [
+            122,
+            32
+          ],
+          [
+            29,
+            33
+          ],
+          [
+            15,
+            33
+          ],
+          [
+            117,
+            34
+          ],
+          [
+            106,
+            34
+          ],
+          [
+            79,
+            35
+          ],
+          [
+            73,
+            35
+          ],
+          [
+            141,
+            36
+          ],
+          [
+            79,
+            36
+          ],
+          [
+            103,
+            37
+          ],
+          [
+            78,
+            37
+          ],
+          [
+            115,
+            38
+          ],
+          [
+            98,
+            38
+          ],
+          [
+            92,
+            39
+          ],
+          [
+            76,
+            39
+          ],
+          [
+            131,
+            40
+          ],
+          [
+            12,
+            40
+          ],
+          [
+            40,
+            41
+          ],
+          [
+            132,
+            41
+          ],
+          [
+            34,
+            42
+          ],
+          [
+            119,
+            42
+          ],
+          [
+            52,
+            43
+          ],
+          [
+            144,
+            43
+          ],
+          [
+            141,
+            44
+          ],
+          [
+            102,
+            44
+          ],
+          [
+            82,
+            45
+          ],
+          [
+            27,
+            45
+          ],
+          [
+            14,
+            46
+          ],
+          [
+            125,
+            46
+          ],
+          [
+            123,
+            47
+          ],
+          [
+            112,
+            47
+          ],
+          [
+            149,
+            48
+          ],
+          [
+            34,
+            48
+          ],
+          [
+            110,
+            49
+          ],
+          [
+            92,
+            49
+          ],
+          [
+            47,
+            50
+          ],
+          [
+            86,
+            50
+          ],
+          [
+            91,
+            51
+          ],
+          [
+            37,
+            51
+          ],
+          [
+            5,
+            52
+          ],
+          [
+            43,
+            52
+          ],
+          [
+            93,
+            53
+          ],
+          [
+            122,
+            53
+          ],
+          [
+            110,
+            54
+          ],
+          [
+            124,
+            54
+          ],
+          [
+            18,
+            55
+          ],
+          [
+            3,
+            55
+          ],
+          [
+            120,
+            56
+          ],
+          [
+            113,
+            56
+          ],
+          [
+            12,
+            57
+          ],
+          [
+            26,
+            57
+          ],
+          [
+            107,
+            58
+          ],
+          [
+            127,
+            58
+          ],
+          [
+            99,
+            59
+          ],
+          [
+            80,
+            59
+          ],
+          [
+            29,
+            60
+          ],
+          [
+            63,
+            60
+          ],
+          [
+            5,
+            61
+          ],
+          [
+            91,
+            61
+          ],
+          [
+            43,
+            62
+          ],
+          [
+            90,
+            62
+          ],
+          [
+            8,
+            63
+          ],
+          [
+            92,
+            63
+          ],
+          [
+            98,
+            64
+          ],
+          [
+            32,
+            64
+          ],
+          [
+            12,
+            65
+          ],
+          [
+            15,
+            65
+          ],
+          [
+            97,
+            66
+          ],
+          [
+            129,
+            66
+          ],
+          [
+            119,
+            67
+          ],
+          [
+            3,
+            67
+          ],
+          [
+            118,
+            68
+          ],
+          [
+            45,
+            68
+          ],
+          [
+            20,
+            69
+          ],
+          [
+            1,
+            69
+          ],
+          [
+            133,
+            70
+          ],
+          [
+            103,
+            70
+          ],
+          [
+            121,
+            71
+          ],
+          [
+            117,
+            71
+          ],
+          [
+            93,
+            72
+          ],
+          [
+            99,
+            72
+          ],
+          [
+            80,
+            73
+          ],
+          [
+            54,
+            73
+          ],
+          [
+            127,
+            74
+          ],
+          [
+            145,
+            74
+          ],
+          [
+            4,
+            75
+          ],
+          [
+            79,
+            75
+          ],
+          [
+            64,
+            76
+          ],
+          [
+            1,
+            76
+          ],
+          [
+            7,
+            77
+          ],
+          [
+            34,
+            77
+          ],
+          [
+            10,
+            78
+          ],
+          [
+            74,
+            78
+          ],
+          [
+            17,
+            79
+          ],
+          [
+            82,
+            79
+          ],
+          [
+            53,
+            80
+          ],
+          [
+            48,
+            80
+          ],
+          [
+            54,
+            81
+          ],
+          [
+            6,
+            81
+          ],
+          [
+            140,
+            82
+          ],
+          [
+            30,
+            82
+          ],
+          [
+            3,
+            83
+          ],
+          [
+            60,
+            83
+          ],
+          [
+            108,
+            84
+          ],
+          [
+            121,
+            84
+          ],
+          [
+            115,
+            85
+          ],
+          [
+            87,
+            85
+          ],
+          [
+            97,
+            86
+          ],
+          [
+            18,
+            86
+          ],
+          [
+            46,
+            87
+          ],
+          [
+            61,
+            87
+          ],
+          [
+            126,
+            88
+          ],
+          [
+            69,
+            88
+          ],
+          [
+            96,
+            89
+          ],
+          [
+            41,
+            89
+          ],
+          [
+            24,
+            90
+          ],
+          [
+            106,
+            90
+          ],
+          [
+            36,
+            91
+          ],
+          [
+            81,
+            91
+          ],
+          [
+            109,
+            92
+          ],
+          [
+            33,
+            92
+          ],
+          [
+            88,
+            93
+          ],
+          [
+            70,
+            93
+          ],
+          [
+            81,
+            94
+          ],
+          [
+            51,
+            94
+          ],
+          [
+            72,
+            95
+          ],
+          [
+            100,
+            95
+          ],
+          [
+            18,
+            96
+          ],
+          [
+            131,
+            96
+          ],
+          [
+            79,
+            97
+          ],
+          [
+            61,
+            97
+          ],
+          [
+            34,
+            98
+          ],
+          [
+            129,
+            98
+          ],
+          [
+            54,
+            99
+          ],
+          [
+            109,
+            99
+          ],
+          [
+            1,
+            100
+          ],
+          [
+            79,
+            100
+          ],
+          [
+            107,
+            101
+          ],
+          [
+            2,
+            101
+          ],
+          [
+            126,
+            102
+          ],
+          [
+            139,
+            102
+          ],
+          [
+            112,
+            103
+          ],
+          [
+            18,
+            103
+          ],
+          [
+            70,
+            104
+          ],
+          [
+            27,
+            104
+          ],
+          [
+            119,
+            105
+          ],
+          [
+            58,
+            105
+          ],
+          [
+            87,
+            106
+          ],
+          [
+            69,
+            106
+          ],
+          [
+            10,
+            107
+          ],
+          [
+            117,
+            107
+          ],
+          [
+            106,
+            108
+          ],
+          [
+            148,
+            108
+          ],
+          [
+            101,
+            109
+          ],
+          [
+            65,
+            109
+          ],
+          [
+            52,
+            110
+          ],
+          [
+            31,
+            110
+          ],
+          [
+            6,
+            111
+          ],
+          [
+            44,
+            111
+          ],
+          [
+            26,
+            112
+          ],
+          [
+            12,
+            112
+          ],
+          [
+            12,
+            113
+          ],
+          [
+            56,
+            113
+          ],
+          [
+            134,
+            114
+          ],
+          [
+            143,
+            114
+          ],
+          [
+            77,
+            115
+          ],
+          [
+            117,
+            115
+          ],
+          [
+            31,
+            116
+          ],
+          [
+            71,
+            116
+          ],
+          [
+            76,
+            117
+          ],
+          [
+            99,
+            117
+          ],
+          [
+            64,
+            118
+          ],
+          [
+            37,
+            118
+          ],
+          [
+            51,
+            119
+          ],
+          [
+            138,
+            119
+          ],
+          [
+            43,
+            120
+          ],
+          [
+            37,
+            120
+          ],
+          [
+            48,
+            121
+          ],
+          [
+            78,
+            121
+          ],
+          [
+            78,
+            122
+          ],
+          [
+            120,
+            122
+          ],
+          [
+            73,
+            123
+          ],
+          [
+            91,
+            123
+          ],
+          [
+            126,
+            124
+          ],
+          [
+            4,
+            124
+          ],
+          [
+            131,
+            125
+          ],
+          [
+            127,
+            125
+          ],
+          [
+            15,
+            126
+          ],
+          [
+            93,
+            126
+          ],
+          [
+            96,
+            127
+          ],
+          [
+            145,
+            127
+          ],
+          [
+            9,
+            128
+          ],
+          [
+            38,
+            128
+          ],
+          [
+            125,
+            129
+          ],
+          [
+            26,
+            129
+          ],
+          [
+            99,
+            130
+          ],
+          [
+            28,
+            130
+          ],
+          [
+            99,
+            131
+          ],
+          [
+            38,
+            131
+          ],
+          [
+            75,
+            132
+          ],
+          [
+            114,
+            132
+          ],
+          [
+            22,
+            133
+          ],
+          [
+            1,
+            133
+          ],
+          [
+            36,
+            134
+          ],
+          [
+            38,
+            134
+          ],
+          [
+            51,
+            135
+          ],
+          [
+            50,
+            135
+          ],
+          [
+            69,
+            136
+          ],
+          [
+            117,
+            136
+          ],
+          [
+            82,
+            137
+          ],
+          [
+            74,
+            137
+          ],
+          [
+            42,
+            138
+          ],
+          [
+            59,
+            138
+          ],
+          [
+            32,
+            139
+          ],
+          [
+            62,
+            139
+          ],
+          [
+            9,
+            140
+          ],
+          [
+            94,
+            140
+          ],
+          [
+            99,
+            141
+          ],
+          [
+            103,
+            141
+          ],
+          [
+            1,
+            142
+          ],
+          [
+            74,
+            142
+          ],
+          [
+            92,
+            143
+          ],
+          [
+            125,
+            143
+          ],
+          [
+            137,
+            144
+          ],
+          [
+            89,
+            144
+          ],
+          [
+            34,
+            145
+          ],
+          [
+            64,
+            145
+          ],
+          [
+            45,
+            146
+          ],
+          [
+            79,
+            146
+          ],
+          [
+            85,
+            147
+          ],
+          [
+            9,
+            147
+          ],
+          [
+            48,
+            148
+          ],
+          [
+            45,
+            148
+          ],
+          [
+            101,
+            149
+          ],
+          [
+            125,
+            149
+          ]
+        ]
+      },
+      "notes": "Curated v0.1.0 core universe (conservative primary): 3-out star rewiring into {1,2,3} triangle (dropped_vars=[0], preserves in-degree profile) emerging near-2D d_eff=2.123 (R^2=0.9968), life=851, and CLC=true on random-2in-150. On general seeds with in_deg=0 sources (or R^rev with out_deg=0 sinks), detached vertices remain preserved as isolated nodes per INV-06. | pool=conservative_primary_3to3 (primary) | passed=1/1 applicable (3 no_initial_match) | covers R^rev | recommended_seed=random-2in-150",
+      "rank": 3,
+      "pool_stage": "primary",
+      "pool_label": "conservative_primary_3to3",
+      "lhs_shape_id": "v4|0>1,0>2,0>3",
+      "canonical_rule_key": "inj1|v4+0|0>1,0>2,0>3=>1>2,1>3,2>1",
+      "applicable_seed_count": 1,
+      "passed_seed_count": 1,
+      "no_initial_match_seed_count": 3,
+      "causal_logic_seed_count": 1,
+      "causal_logic_seeds": [
+        "random-2in-150"
+      ],
+      "total_score_stats": {
+        "mean": 86.6,
+        "min": 86.6,
+        "median": 86.6
+      },
+      "sub_scores": {
+        "active_balance": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "defect_persistence": {
+          "mean": 0.6,
+          "min": 0.6,
+          "median": 0.6
+        },
+        "light_cone_locality": {
+          "mean": 0.9333333333333333,
+          "min": 0.9333333333333333,
+          "median": 0.9333333333333333
+        },
+        "manifold_geometry_bonus": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "causal_stability_bonus": {
+          "mean": 0.8622222222222222,
+          "min": 0.8622222222222222,
+          "median": 0.8622222222222222
+        }
+      },
+      "raw_metrics": {
+        "mean_active_saturation": {
+          "mean": 0.13595999999999991,
+          "min": 0.13595999999999991,
+          "median": 0.13595999999999991
+        },
+        "longest_defect_life": {
+          "mean": 851.0,
+          "min": 851.0,
+          "median": 851.0
+        },
+        "stable_defect_count": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "covered_ratio_end": {
+          "mean": 0.05333333333333334,
+          "min": 0.05333333333333334,
+          "median": 0.05333333333333334
+        },
+        "mean_front_speed": {
+          "mean": 1.4,
+          "min": 1.4,
+          "median": 1.4
+        },
+        "delta_e_end": {
+          "mean": 32.0,
+          "min": 32.0,
+          "median": 32.0
+        },
+        "r_front_end": {
+          "mean": 7.0,
+          "min": 7.0,
+          "median": 7.0
+        },
+        "d_eff": {
+          "valid_count": 1,
+          "mean": 2.122948654792195,
+          "min": 2.122948654792195,
+          "median": 2.122948654792195
+        },
+        "r_squared": {
+          "valid_count": 1,
+          "mean": 0.996780360860079,
+          "min": 0.996780360860079,
+          "median": 0.996780360860079
+        },
+        "lcc_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "tvd_mean": {
+          "mean": 0.06888888888888887,
+          "min": 0.06888888888888887,
+          "median": 0.06888888888888887
+        },
+        "final_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "min_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "per_seed_summaries": [
+        {
+          "seed_name": "random-2in-150",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "random-2out-150"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 1.0,
+            "defect_persistence": 0.6,
+            "light_cone_locality": 0.9333333333333333,
+            "manifold_geometry_bonus": 1.0,
+            "causal_stability_bonus": 0.8622222222222222,
+            "total_score": 86.6
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.13595999999999991,
+            "longest_defect_life": 851,
+            "stable_defect_count": 1,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 32,
+            "r_front_end": 7,
+            "covered_ratio_end": 0.05333333333333334,
+            "mean_front_speed": 1.4,
+            "d_eff": 2.122948654792195,
+            "r_squared": 0.996780360860079,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.06888888888888887,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0xb8c1cc4918a4cb00",
+          "final_wl_hash_hex": "0x6e6fd3675976bc16"
+        }
+      ]
+    },
+    {
+      "id": "cons-068-primary",
+      "name": "cons-068-primary — Degree-Preserving Rewiring (4/4 CLC, TVD=0)",
+      "track": "conservative",
+      "rule": {
+        "schema_version": "1.0.0",
+        "name": "inj1|v4+0|0>1,1>2,2>3=>0>2,1>2,3>1",
+        "arity": 2,
+        "injective": true,
+        "lhs_var_count": 4,
+        "new_vars": [],
+        "lhs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "rhs": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      },
+      "covers_reverse_dual": true,
+      "causal_logic_candidate": true,
+      "total_score": 69.80066840277786,
+      "recommended_seed": {
+        "schema_version": "1.0.0",
+        "name": "torus-12x12",
+        "arity": 2,
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            12
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            13
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            14
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            16
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            17
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            18
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            7,
+            19
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            8,
+            20
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            9,
+            21
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            10,
+            22
+          ],
+          [
+            11,
+            0
+          ],
+          [
+            11,
+            23
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            12,
+            24
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            13,
+            25
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            14,
+            26
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            27
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            16,
+            28
+          ],
+          [
+            17,
+            18
+          ],
+          [
+            17,
+            29
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            18,
+            30
+          ],
+          [
+            19,
+            20
+          ],
+          [
+            19,
+            31
+          ],
+          [
+            20,
+            21
+          ],
+          [
+            20,
+            32
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            21,
+            33
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            22,
+            34
+          ],
+          [
+            23,
+            12
+          ],
+          [
+            23,
+            35
+          ],
+          [
+            24,
+            25
+          ],
+          [
+            24,
+            36
+          ],
+          [
+            25,
+            26
+          ],
+          [
+            25,
+            37
+          ],
+          [
+            26,
+            27
+          ],
+          [
+            26,
+            38
+          ],
+          [
+            27,
+            28
+          ],
+          [
+            27,
+            39
+          ],
+          [
+            28,
+            29
+          ],
+          [
+            28,
+            40
+          ],
+          [
+            29,
+            30
+          ],
+          [
+            29,
+            41
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            30,
+            42
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            31,
+            43
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            32,
+            44
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            33,
+            45
+          ],
+          [
+            34,
+            35
+          ],
+          [
+            34,
+            46
+          ],
+          [
+            35,
+            24
+          ],
+          [
+            35,
+            47
+          ],
+          [
+            36,
+            37
+          ],
+          [
+            36,
+            48
+          ],
+          [
+            37,
+            38
+          ],
+          [
+            37,
+            49
+          ],
+          [
+            38,
+            39
+          ],
+          [
+            38,
+            50
+          ],
+          [
+            39,
+            40
+          ],
+          [
+            39,
+            51
+          ],
+          [
+            40,
+            41
+          ],
+          [
+            40,
+            52
+          ],
+          [
+            41,
+            42
+          ],
+          [
+            41,
+            53
+          ],
+          [
+            42,
+            43
+          ],
+          [
+            42,
+            54
+          ],
+          [
+            43,
+            44
+          ],
+          [
+            43,
+            55
+          ],
+          [
+            44,
+            45
+          ],
+          [
+            44,
+            56
+          ],
+          [
+            45,
+            46
+          ],
+          [
+            45,
+            57
+          ],
+          [
+            46,
+            47
+          ],
+          [
+            46,
+            58
+          ],
+          [
+            47,
+            36
+          ],
+          [
+            47,
+            59
+          ],
+          [
+            48,
+            49
+          ],
+          [
+            48,
+            60
+          ],
+          [
+            49,
+            50
+          ],
+          [
+            49,
+            61
+          ],
+          [
+            50,
+            51
+          ],
+          [
+            50,
+            62
+          ],
+          [
+            51,
+            52
+          ],
+          [
+            51,
+            63
+          ],
+          [
+            52,
+            53
+          ],
+          [
+            52,
+            64
+          ],
+          [
+            53,
+            54
+          ],
+          [
+            53,
+            65
+          ],
+          [
+            54,
+            55
+          ],
+          [
+            54,
+            66
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            55,
+            67
+          ],
+          [
+            56,
+            57
+          ],
+          [
+            56,
+            68
+          ],
+          [
+            57,
+            58
+          ],
+          [
+            57,
+            69
+          ],
+          [
+            58,
+            59
+          ],
+          [
+            58,
+            70
+          ],
+          [
+            59,
+            48
+          ],
+          [
+            59,
+            71
+          ],
+          [
+            60,
+            61
+          ],
+          [
+            60,
+            72
+          ],
+          [
+            61,
+            62
+          ],
+          [
+            61,
+            73
+          ],
+          [
+            62,
+            63
+          ],
+          [
+            62,
+            74
+          ],
+          [
+            63,
+            64
+          ],
+          [
+            63,
+            75
+          ],
+          [
+            64,
+            65
+          ],
+          [
+            64,
+            76
+          ],
+          [
+            65,
+            66
+          ],
+          [
+            65,
+            77
+          ],
+          [
+            66,
+            67
+          ],
+          [
+            66,
+            78
+          ],
+          [
+            67,
+            68
+          ],
+          [
+            67,
+            79
+          ],
+          [
+            68,
+            69
+          ],
+          [
+            68,
+            80
+          ],
+          [
+            69,
+            70
+          ],
+          [
+            69,
+            81
+          ],
+          [
+            70,
+            71
+          ],
+          [
+            70,
+            82
+          ],
+          [
+            71,
+            60
+          ],
+          [
+            71,
+            83
+          ],
+          [
+            72,
+            73
+          ],
+          [
+            72,
+            84
+          ],
+          [
+            73,
+            74
+          ],
+          [
+            73,
+            85
+          ],
+          [
+            74,
+            75
+          ],
+          [
+            74,
+            86
+          ],
+          [
+            75,
+            76
+          ],
+          [
+            75,
+            87
+          ],
+          [
+            76,
+            77
+          ],
+          [
+            76,
+            88
+          ],
+          [
+            77,
+            78
+          ],
+          [
+            77,
+            89
+          ],
+          [
+            78,
+            79
+          ],
+          [
+            78,
+            90
+          ],
+          [
+            79,
+            80
+          ],
+          [
+            79,
+            91
+          ],
+          [
+            80,
+            81
+          ],
+          [
+            80,
+            92
+          ],
+          [
+            81,
+            82
+          ],
+          [
+            81,
+            93
+          ],
+          [
+            82,
+            83
+          ],
+          [
+            82,
+            94
+          ],
+          [
+            83,
+            72
+          ],
+          [
+            83,
+            95
+          ],
+          [
+            84,
+            85
+          ],
+          [
+            84,
+            96
+          ],
+          [
+            85,
+            86
+          ],
+          [
+            85,
+            97
+          ],
+          [
+            86,
+            87
+          ],
+          [
+            86,
+            98
+          ],
+          [
+            87,
+            88
+          ],
+          [
+            87,
+            99
+          ],
+          [
+            88,
+            89
+          ],
+          [
+            88,
+            100
+          ],
+          [
+            89,
+            90
+          ],
+          [
+            89,
+            101
+          ],
+          [
+            90,
+            91
+          ],
+          [
+            90,
+            102
+          ],
+          [
+            91,
+            92
+          ],
+          [
+            91,
+            103
+          ],
+          [
+            92,
+            93
+          ],
+          [
+            92,
+            104
+          ],
+          [
+            93,
+            94
+          ],
+          [
+            93,
+            105
+          ],
+          [
+            94,
+            95
+          ],
+          [
+            94,
+            106
+          ],
+          [
+            95,
+            84
+          ],
+          [
+            95,
+            107
+          ],
+          [
+            96,
+            97
+          ],
+          [
+            96,
+            108
+          ],
+          [
+            97,
+            98
+          ],
+          [
+            97,
+            109
+          ],
+          [
+            98,
+            99
+          ],
+          [
+            98,
+            110
+          ],
+          [
+            99,
+            100
+          ],
+          [
+            99,
+            111
+          ],
+          [
+            100,
+            101
+          ],
+          [
+            100,
+            112
+          ],
+          [
+            101,
+            102
+          ],
+          [
+            101,
+            113
+          ],
+          [
+            102,
+            103
+          ],
+          [
+            102,
+            114
+          ],
+          [
+            103,
+            104
+          ],
+          [
+            103,
+            115
+          ],
+          [
+            104,
+            105
+          ],
+          [
+            104,
+            116
+          ],
+          [
+            105,
+            106
+          ],
+          [
+            105,
+            117
+          ],
+          [
+            106,
+            107
+          ],
+          [
+            106,
+            118
+          ],
+          [
+            107,
+            96
+          ],
+          [
+            107,
+            119
+          ],
+          [
+            108,
+            109
+          ],
+          [
+            108,
+            120
+          ],
+          [
+            109,
+            110
+          ],
+          [
+            109,
+            121
+          ],
+          [
+            110,
+            111
+          ],
+          [
+            110,
+            122
+          ],
+          [
+            111,
+            112
+          ],
+          [
+            111,
+            123
+          ],
+          [
+            112,
+            113
+          ],
+          [
+            112,
+            124
+          ],
+          [
+            113,
+            114
+          ],
+          [
+            113,
+            125
+          ],
+          [
+            114,
+            115
+          ],
+          [
+            114,
+            126
+          ],
+          [
+            115,
+            116
+          ],
+          [
+            115,
+            127
+          ],
+          [
+            116,
+            117
+          ],
+          [
+            116,
+            128
+          ],
+          [
+            117,
+            118
+          ],
+          [
+            117,
+            129
+          ],
+          [
+            118,
+            119
+          ],
+          [
+            118,
+            130
+          ],
+          [
+            119,
+            108
+          ],
+          [
+            119,
+            131
+          ],
+          [
+            120,
+            121
+          ],
+          [
+            120,
+            132
+          ],
+          [
+            121,
+            122
+          ],
+          [
+            121,
+            133
+          ],
+          [
+            122,
+            123
+          ],
+          [
+            122,
+            134
+          ],
+          [
+            123,
+            124
+          ],
+          [
+            123,
+            135
+          ],
+          [
+            124,
+            125
+          ],
+          [
+            124,
+            136
+          ],
+          [
+            125,
+            126
+          ],
+          [
+            125,
+            137
+          ],
+          [
+            126,
+            127
+          ],
+          [
+            126,
+            138
+          ],
+          [
+            127,
+            128
+          ],
+          [
+            127,
+            139
+          ],
+          [
+            128,
+            129
+          ],
+          [
+            128,
+            140
+          ],
+          [
+            129,
+            130
+          ],
+          [
+            129,
+            141
+          ],
+          [
+            130,
+            131
+          ],
+          [
+            130,
+            142
+          ],
+          [
+            131,
+            120
+          ],
+          [
+            131,
+            143
+          ],
+          [
+            132,
+            133
+          ],
+          [
+            132,
+            0
+          ],
+          [
+            133,
+            134
+          ],
+          [
+            133,
+            1
+          ],
+          [
+            134,
+            135
+          ],
+          [
+            134,
+            2
+          ],
+          [
+            135,
+            136
+          ],
+          [
+            135,
+            3
+          ],
+          [
+            136,
+            137
+          ],
+          [
+            136,
+            4
+          ],
+          [
+            137,
+            138
+          ],
+          [
+            137,
+            5
+          ],
+          [
+            138,
+            139
+          ],
+          [
+            138,
+            6
+          ],
+          [
+            139,
+            140
+          ],
+          [
+            139,
+            7
+          ],
+          [
+            140,
+            141
+          ],
+          [
+            140,
+            8
+          ],
+          [
+            141,
+            142
+          ],
+          [
+            141,
+            9
+          ],
+          [
+            142,
+            143
+          ],
+          [
+            142,
+            10
+          ],
+          [
+            143,
+            132
+          ],
+          [
+            143,
+            11
+          ]
+        ]
+      },
+      "notes": "Curated v0.1.0 core universe (conservative primary): genuine degree-preserving topological rewiring (breaks (0,1),(2,3) and creates chords (0,2),(3,1); total degree profile (1,2,2,1) invariant) achieving non-trivial TVD=0.0000, 4/4 seeds passed, and 4/4 seeds CLC=true (torus-12x12 life=979, 24 stable defects). | pool=conservative_primary_3to3 (primary) | passed=4/4 applicable | covers R^rev | recommended_seed=torus-12x12",
+      "rank": 68,
+      "pool_stage": "primary",
+      "pool_label": "conservative_primary_3to3",
+      "lhs_shape_id": "v4|0>1,1>2,2>3",
+      "canonical_rule_key": "inj1|v4+0|0>1,1>2,2>3=>0>2,1>2,3>1",
+      "applicable_seed_count": 4,
+      "passed_seed_count": 4,
+      "no_initial_match_seed_count": 0,
+      "causal_logic_seed_count": 4,
+      "causal_logic_seeds": [
+        "torus-12x12",
+        "chorded-ring-120",
+        "random-2out-150",
+        "random-2in-150"
+      ],
+      "total_score_stats": {
+        "mean": 69.80066840277786,
+        "min": 64.59687500000001,
+        "median": 70.75125000000003
+      },
+      "sub_scores": {
+        "active_balance": {
+          "mean": 0.5577906250000032,
+          "min": 0.5353000000000017,
+          "median": 0.5518270833333387
+        },
+        "defect_persistence": {
+          "mean": 0.9,
+          "min": 0.6,
+          "median": 1.0
+        },
+        "light_cone_locality": {
+          "mean": 0.9177951388888889,
+          "min": 0.8291666666666667,
+          "median": 0.9262152777777778
+        },
+        "manifold_geometry_bonus": {
+          "mean": 0.0,
+          "min": 0.0,
+          "median": 0.0
+        },
+        "causal_stability_bonus": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "raw_metrics": {
+        "mean_active_saturation": {
+          "mean": 0.05577906250000032,
+          "min": 0.053530000000000175,
+          "median": 0.05518270833333387
+        },
+        "longest_defect_life": {
+          "mean": 700.0,
+          "min": 105.0,
+          "median": 858.0
+        },
+        "stable_defect_count": {
+          "mean": 62.75,
+          "min": 1.0,
+          "median": 46.5
+        },
+        "covered_ratio_end": {
+          "mean": 0.06576388888888889,
+          "min": 0.008333333333333333,
+          "median": 0.059027777777777776
+        },
+        "mean_front_speed": {
+          "mean": 0.7,
+          "min": 0.4,
+          "median": 0.8
+        },
+        "delta_e_end": {
+          "mean": 39.0,
+          "min": 4.0,
+          "median": 35.0
+        },
+        "r_front_end": {
+          "mean": 3.5,
+          "min": 2.0,
+          "median": 4.0
+        },
+        "d_eff": {
+          "valid_count": 0,
+          "mean": null,
+          "min": null,
+          "median": null
+        },
+        "r_squared": {
+          "valid_count": 0,
+          "mean": null,
+          "min": null,
+          "median": null
+        },
+        "lcc_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "tvd_mean": {
+          "mean": 0.0,
+          "min": 0.0,
+          "median": 0.0
+        },
+        "final_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "min_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "per_seed_summaries": [
+        {
+          "seed_name": "torus-12x12",
+          "reverse_closure": {
+            "kind": "self_dual_topology_only",
+            "caveat": "Graph-theoretically self-dual; under Oldest-First, guarantees topological coverage only, not bit-exact EdgeId-order equivalence."
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 0.5588541666666772,
+            "defect_persistence": 1.0,
+            "light_cone_locality": 0.9565972222222222,
+            "manifold_geometry_bonus": 0.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 73.10329861111138
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.05588541666666773,
+            "longest_defect_life": 979,
+            "stable_defect_count": 24,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 20,
+            "r_front_end": 4,
+            "covered_ratio_end": 0.034722222222222224,
+            "mean_front_speed": 0.8,
+            "d_eff": null,
+            "r_squared": null,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0xdebb552f3e65d52a",
+          "final_wl_hash_hex": "0x663439a21294a34c"
+        },
+        {
+          "seed_name": "chorded-ring-120",
+          "reverse_closure": {
+            "kind": "self_dual_topology_only",
+            "caveat": "Graph-theoretically self-dual; under Oldest-First, guarantees topological coverage only, not bit-exact EdgeId-order equivalence."
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 0.5922083333333338,
+            "defect_persistence": 0.6,
+            "light_cone_locality": 0.9895833333333334,
+            "manifold_geometry_bonus": 0.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 64.59687500000001
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.05922083333333338,
+            "longest_defect_life": 935,
+            "stable_defect_count": 1,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 4,
+            "r_front_end": 2,
+            "covered_ratio_end": 0.008333333333333333,
+            "mean_front_speed": 0.4,
+            "d_eff": null,
+            "r_squared": null,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0xaa23f225b92c6a65",
+          "final_wl_hash_hex": "0x8344b696f8d9e9a6"
+        },
+        {
+          "seed_name": "random-2out-150",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "random-2in-150"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 0.5353000000000017,
+            "defect_persistence": 1.0,
+            "light_cone_locality": 0.8958333333333334,
+            "manifold_geometry_bonus": 0.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 71.29916666666671
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.053530000000000175,
+            "longest_defect_life": 781,
+            "stable_defect_count": 69,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 50,
+            "r_front_end": 4,
+            "covered_ratio_end": 0.08333333333333333,
+            "mean_front_speed": 0.8,
+            "d_eff": null,
+            "r_squared": null,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0x90dfc20468b31acb",
+          "final_wl_hash_hex": "0x88b4dd73fef97b9f"
+        },
+        {
+          "seed_name": "random-2in-150",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "random-2out-150"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 0.5448000000000002,
+            "defect_persistence": 1.0,
+            "light_cone_locality": 0.8291666666666667,
+            "manifold_geometry_bonus": 0.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 70.20333333333333
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.05448000000000002,
+            "longest_defect_life": 105,
+            "stable_defect_count": 157,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 82,
+            "r_front_end": 4,
+            "covered_ratio_end": 0.13666666666666666,
+            "mean_front_speed": 0.8,
+            "d_eff": null,
+            "r_squared": null,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0x82f4df2714163dcb",
+          "final_wl_hash_hex": "0x12c16625149431af"
+        }
+      ]
+    },
+    {
+      "id": "cons-017-primary",
+      "name": "cons-017-primary [Control] — Pure Edge-Reversal Spin Wave",
+      "track": "conservative",
+      "rule": {
+        "schema_version": "1.0.0",
+        "name": "inj1|v4+0|0>1,1>2,2>3=>0>1,2>1,3>2",
+        "arity": 2,
+        "injective": true,
+        "lhs_var_count": 4,
+        "new_vars": [],
+        "lhs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "rhs": [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            2
+          ]
+        ]
+      },
+      "covers_reverse_dual": true,
+      "causal_logic_candidate": true,
+      "total_score": 78.54079861111111,
+      "recommended_seed": {
+        "schema_version": "1.0.0",
+        "name": "random-2in-150",
+        "arity": 2,
+        "edges": [
+          [
+            54,
+            0
+          ],
+          [
+            78,
+            0
+          ],
+          [
+            60,
+            1
+          ],
+          [
+            128,
+            1
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            134,
+            2
+          ],
+          [
+            21,
+            3
+          ],
+          [
+            40,
+            3
+          ],
+          [
+            90,
+            4
+          ],
+          [
+            64,
+            4
+          ],
+          [
+            82,
+            5
+          ],
+          [
+            72,
+            5
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            115,
+            6
+          ],
+          [
+            0,
+            7
+          ],
+          [
+            55,
+            7
+          ],
+          [
+            50,
+            8
+          ],
+          [
+            123,
+            8
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            26,
+            10
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            9,
+            11
+          ],
+          [
+            42,
+            11
+          ],
+          [
+            47,
+            12
+          ],
+          [
+            129,
+            12
+          ],
+          [
+            136,
+            13
+          ],
+          [
+            80,
+            13
+          ],
+          [
+            16,
+            14
+          ],
+          [
+            19,
+            14
+          ],
+          [
+            135,
+            15
+          ],
+          [
+            98,
+            15
+          ],
+          [
+            115,
+            16
+          ],
+          [
+            60,
+            16
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            31,
+            17
+          ],
+          [
+            64,
+            18
+          ],
+          [
+            147,
+            18
+          ],
+          [
+            27,
+            19
+          ],
+          [
+            124,
+            19
+          ],
+          [
+            59,
+            20
+          ],
+          [
+            8,
+            20
+          ],
+          [
+            119,
+            21
+          ],
+          [
+            89,
+            21
+          ],
+          [
+            19,
+            22
+          ],
+          [
+            91,
+            22
+          ],
+          [
+            128,
+            23
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            85,
+            24
+          ],
+          [
+            119,
+            24
+          ],
+          [
+            34,
+            25
+          ],
+          [
+            54,
+            25
+          ],
+          [
+            104,
+            26
+          ],
+          [
+            105,
+            26
+          ],
+          [
+            145,
+            27
+          ],
+          [
+            139,
+            27
+          ],
+          [
+            81,
+            28
+          ],
+          [
+            130,
+            28
+          ],
+          [
+            36,
+            29
+          ],
+          [
+            24,
+            29
+          ],
+          [
+            57,
+            30
+          ],
+          [
+            54,
+            30
+          ],
+          [
+            101,
+            31
+          ],
+          [
+            36,
+            31
+          ],
+          [
+            113,
+            32
+          ],
+          [
+            122,
+            32
+          ],
+          [
+            29,
+            33
+          ],
+          [
+            15,
+            33
+          ],
+          [
+            117,
+            34
+          ],
+          [
+            106,
+            34
+          ],
+          [
+            79,
+            35
+          ],
+          [
+            73,
+            35
+          ],
+          [
+            141,
+            36
+          ],
+          [
+            79,
+            36
+          ],
+          [
+            103,
+            37
+          ],
+          [
+            78,
+            37
+          ],
+          [
+            115,
+            38
+          ],
+          [
+            98,
+            38
+          ],
+          [
+            92,
+            39
+          ],
+          [
+            76,
+            39
+          ],
+          [
+            131,
+            40
+          ],
+          [
+            12,
+            40
+          ],
+          [
+            40,
+            41
+          ],
+          [
+            132,
+            41
+          ],
+          [
+            34,
+            42
+          ],
+          [
+            119,
+            42
+          ],
+          [
+            52,
+            43
+          ],
+          [
+            144,
+            43
+          ],
+          [
+            141,
+            44
+          ],
+          [
+            102,
+            44
+          ],
+          [
+            82,
+            45
+          ],
+          [
+            27,
+            45
+          ],
+          [
+            14,
+            46
+          ],
+          [
+            125,
+            46
+          ],
+          [
+            123,
+            47
+          ],
+          [
+            112,
+            47
+          ],
+          [
+            149,
+            48
+          ],
+          [
+            34,
+            48
+          ],
+          [
+            110,
+            49
+          ],
+          [
+            92,
+            49
+          ],
+          [
+            47,
+            50
+          ],
+          [
+            86,
+            50
+          ],
+          [
+            91,
+            51
+          ],
+          [
+            37,
+            51
+          ],
+          [
+            5,
+            52
+          ],
+          [
+            43,
+            52
+          ],
+          [
+            93,
+            53
+          ],
+          [
+            122,
+            53
+          ],
+          [
+            110,
+            54
+          ],
+          [
+            124,
+            54
+          ],
+          [
+            18,
+            55
+          ],
+          [
+            3,
+            55
+          ],
+          [
+            120,
+            56
+          ],
+          [
+            113,
+            56
+          ],
+          [
+            12,
+            57
+          ],
+          [
+            26,
+            57
+          ],
+          [
+            107,
+            58
+          ],
+          [
+            127,
+            58
+          ],
+          [
+            99,
+            59
+          ],
+          [
+            80,
+            59
+          ],
+          [
+            29,
+            60
+          ],
+          [
+            63,
+            60
+          ],
+          [
+            5,
+            61
+          ],
+          [
+            91,
+            61
+          ],
+          [
+            43,
+            62
+          ],
+          [
+            90,
+            62
+          ],
+          [
+            8,
+            63
+          ],
+          [
+            92,
+            63
+          ],
+          [
+            98,
+            64
+          ],
+          [
+            32,
+            64
+          ],
+          [
+            12,
+            65
+          ],
+          [
+            15,
+            65
+          ],
+          [
+            97,
+            66
+          ],
+          [
+            129,
+            66
+          ],
+          [
+            119,
+            67
+          ],
+          [
+            3,
+            67
+          ],
+          [
+            118,
+            68
+          ],
+          [
+            45,
+            68
+          ],
+          [
+            20,
+            69
+          ],
+          [
+            1,
+            69
+          ],
+          [
+            133,
+            70
+          ],
+          [
+            103,
+            70
+          ],
+          [
+            121,
+            71
+          ],
+          [
+            117,
+            71
+          ],
+          [
+            93,
+            72
+          ],
+          [
+            99,
+            72
+          ],
+          [
+            80,
+            73
+          ],
+          [
+            54,
+            73
+          ],
+          [
+            127,
+            74
+          ],
+          [
+            145,
+            74
+          ],
+          [
+            4,
+            75
+          ],
+          [
+            79,
+            75
+          ],
+          [
+            64,
+            76
+          ],
+          [
+            1,
+            76
+          ],
+          [
+            7,
+            77
+          ],
+          [
+            34,
+            77
+          ],
+          [
+            10,
+            78
+          ],
+          [
+            74,
+            78
+          ],
+          [
+            17,
+            79
+          ],
+          [
+            82,
+            79
+          ],
+          [
+            53,
+            80
+          ],
+          [
+            48,
+            80
+          ],
+          [
+            54,
+            81
+          ],
+          [
+            6,
+            81
+          ],
+          [
+            140,
+            82
+          ],
+          [
+            30,
+            82
+          ],
+          [
+            3,
+            83
+          ],
+          [
+            60,
+            83
+          ],
+          [
+            108,
+            84
+          ],
+          [
+            121,
+            84
+          ],
+          [
+            115,
+            85
+          ],
+          [
+            87,
+            85
+          ],
+          [
+            97,
+            86
+          ],
+          [
+            18,
+            86
+          ],
+          [
+            46,
+            87
+          ],
+          [
+            61,
+            87
+          ],
+          [
+            126,
+            88
+          ],
+          [
+            69,
+            88
+          ],
+          [
+            96,
+            89
+          ],
+          [
+            41,
+            89
+          ],
+          [
+            24,
+            90
+          ],
+          [
+            106,
+            90
+          ],
+          [
+            36,
+            91
+          ],
+          [
+            81,
+            91
+          ],
+          [
+            109,
+            92
+          ],
+          [
+            33,
+            92
+          ],
+          [
+            88,
+            93
+          ],
+          [
+            70,
+            93
+          ],
+          [
+            81,
+            94
+          ],
+          [
+            51,
+            94
+          ],
+          [
+            72,
+            95
+          ],
+          [
+            100,
+            95
+          ],
+          [
+            18,
+            96
+          ],
+          [
+            131,
+            96
+          ],
+          [
+            79,
+            97
+          ],
+          [
+            61,
+            97
+          ],
+          [
+            34,
+            98
+          ],
+          [
+            129,
+            98
+          ],
+          [
+            54,
+            99
+          ],
+          [
+            109,
+            99
+          ],
+          [
+            1,
+            100
+          ],
+          [
+            79,
+            100
+          ],
+          [
+            107,
+            101
+          ],
+          [
+            2,
+            101
+          ],
+          [
+            126,
+            102
+          ],
+          [
+            139,
+            102
+          ],
+          [
+            112,
+            103
+          ],
+          [
+            18,
+            103
+          ],
+          [
+            70,
+            104
+          ],
+          [
+            27,
+            104
+          ],
+          [
+            119,
+            105
+          ],
+          [
+            58,
+            105
+          ],
+          [
+            87,
+            106
+          ],
+          [
+            69,
+            106
+          ],
+          [
+            10,
+            107
+          ],
+          [
+            117,
+            107
+          ],
+          [
+            106,
+            108
+          ],
+          [
+            148,
+            108
+          ],
+          [
+            101,
+            109
+          ],
+          [
+            65,
+            109
+          ],
+          [
+            52,
+            110
+          ],
+          [
+            31,
+            110
+          ],
+          [
+            6,
+            111
+          ],
+          [
+            44,
+            111
+          ],
+          [
+            26,
+            112
+          ],
+          [
+            12,
+            112
+          ],
+          [
+            12,
+            113
+          ],
+          [
+            56,
+            113
+          ],
+          [
+            134,
+            114
+          ],
+          [
+            143,
+            114
+          ],
+          [
+            77,
+            115
+          ],
+          [
+            117,
+            115
+          ],
+          [
+            31,
+            116
+          ],
+          [
+            71,
+            116
+          ],
+          [
+            76,
+            117
+          ],
+          [
+            99,
+            117
+          ],
+          [
+            64,
+            118
+          ],
+          [
+            37,
+            118
+          ],
+          [
+            51,
+            119
+          ],
+          [
+            138,
+            119
+          ],
+          [
+            43,
+            120
+          ],
+          [
+            37,
+            120
+          ],
+          [
+            48,
+            121
+          ],
+          [
+            78,
+            121
+          ],
+          [
+            78,
+            122
+          ],
+          [
+            120,
+            122
+          ],
+          [
+            73,
+            123
+          ],
+          [
+            91,
+            123
+          ],
+          [
+            126,
+            124
+          ],
+          [
+            4,
+            124
+          ],
+          [
+            131,
+            125
+          ],
+          [
+            127,
+            125
+          ],
+          [
+            15,
+            126
+          ],
+          [
+            93,
+            126
+          ],
+          [
+            96,
+            127
+          ],
+          [
+            145,
+            127
+          ],
+          [
+            9,
+            128
+          ],
+          [
+            38,
+            128
+          ],
+          [
+            125,
+            129
+          ],
+          [
+            26,
+            129
+          ],
+          [
+            99,
+            130
+          ],
+          [
+            28,
+            130
+          ],
+          [
+            99,
+            131
+          ],
+          [
+            38,
+            131
+          ],
+          [
+            75,
+            132
+          ],
+          [
+            114,
+            132
+          ],
+          [
+            22,
+            133
+          ],
+          [
+            1,
+            133
+          ],
+          [
+            36,
+            134
+          ],
+          [
+            38,
+            134
+          ],
+          [
+            51,
+            135
+          ],
+          [
+            50,
+            135
+          ],
+          [
+            69,
+            136
+          ],
+          [
+            117,
+            136
+          ],
+          [
+            82,
+            137
+          ],
+          [
+            74,
+            137
+          ],
+          [
+            42,
+            138
+          ],
+          [
+            59,
+            138
+          ],
+          [
+            32,
+            139
+          ],
+          [
+            62,
+            139
+          ],
+          [
+            9,
+            140
+          ],
+          [
+            94,
+            140
+          ],
+          [
+            99,
+            141
+          ],
+          [
+            103,
+            141
+          ],
+          [
+            1,
+            142
+          ],
+          [
+            74,
+            142
+          ],
+          [
+            92,
+            143
+          ],
+          [
+            125,
+            143
+          ],
+          [
+            137,
+            144
+          ],
+          [
+            89,
+            144
+          ],
+          [
+            34,
+            145
+          ],
+          [
+            64,
+            145
+          ],
+          [
+            45,
+            146
+          ],
+          [
+            79,
+            146
+          ],
+          [
+            85,
+            147
+          ],
+          [
+            9,
+            147
+          ],
+          [
+            48,
+            148
+          ],
+          [
+            45,
+            148
+          ],
+          [
+            101,
+            149
+          ],
+          [
+            125,
+            149
+          ]
+        ]
+      },
+      "notes": "[MECHANISM CONTROL — NOT TOPOLOGICAL REWIRING] Pure edge-orientation reversal / static-skeleton spin wave (undirected edge set {(0,1),(1,2),(2,3)} unchanged). Included strictly as a scientific control contrasting static-graph TVD=0.0000 (and inherited torus/ring d_eff~1.61 with 0 defects on structured seeds) against cons-068-primary's genuine degree-preserving topological rewiring TVD=0.0000. | pool=conservative_primary_3to3 (primary) | passed=4/4 applicable | covers R^rev | recommended_seed=random-2in-150",
+      "rank": 17,
+      "pool_stage": "primary",
+      "pool_label": "conservative_primary_3to3",
+      "lhs_shape_id": "v4|0>1,1>2,2>3",
+      "canonical_rule_key": "inj1|v4+0|0>1,1>2,2>3=>0>1,2>1,3>2",
+      "applicable_seed_count": 4,
+      "passed_seed_count": 4,
+      "no_initial_match_seed_count": 0,
+      "causal_logic_seed_count": 2,
+      "causal_logic_seeds": [
+        "random-2out-150",
+        "random-2in-150"
+      ],
+      "total_score_stats": {
+        "mean": 78.54079861111111,
+        "min": 74.27083333333334,
+        "median": 78.07118055555556
+      },
+      "sub_scores": {
+        "active_balance": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "defect_persistence": {
+          "mean": 0.5,
+          "min": 0.0,
+          "median": 0.5
+        },
+        "light_cone_locality": {
+          "mean": 0.9270399305555556,
+          "min": 0.8375,
+          "median": 0.9505208333333333
+        },
+        "manifold_geometry_bonus": {
+          "mean": 0.5,
+          "min": 0.0,
+          "median": 0.5
+        },
+        "causal_stability_bonus": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "raw_metrics": {
+        "mean_active_saturation": {
+          "mean": 0.13171496527777768,
+          "min": 0.11317916666666637,
+          "median": 0.13314034722222198
+        },
+        "longest_defect_life": {
+          "mean": 500.5,
+          "min": 0.0,
+          "median": 500.5
+        },
+        "stable_defect_count": {
+          "mean": 3.0,
+          "min": 0.0,
+          "median": 3.0
+        },
+        "covered_ratio_end": {
+          "mean": 0.05836805555555556,
+          "min": 0.024305555555555556,
+          "median": 0.03958333333333333
+        },
+        "mean_front_speed": {
+          "mean": 0.65,
+          "min": 0.4,
+          "median": 0.7
+        },
+        "delta_e_end": {
+          "mean": 34.0,
+          "min": 14.0,
+          "median": 22.0
+        },
+        "r_front_end": {
+          "mean": 4.25,
+          "min": 4.0,
+          "median": 4.0
+        },
+        "d_eff": {
+          "valid_count": 2,
+          "mean": 1.6132070209459553,
+          "min": 1.5413493300679837,
+          "median": 1.6132070209459553
+        },
+        "r_squared": {
+          "valid_count": 2,
+          "mean": 0.9992393253661264,
+          "min": 0.9989969069181387,
+          "median": 0.9992393253661264
+        },
+        "lcc_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "tvd_mean": {
+          "mean": 0.0,
+          "min": 0.0,
+          "median": 0.0
+        },
+        "final_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        },
+        "min_active_node_ratio": {
+          "mean": 1.0,
+          "min": 1.0,
+          "median": 1.0
+        }
+      },
+      "per_seed_summaries": [
+        {
+          "seed_name": "torus-12x12",
+          "reverse_closure": {
+            "kind": "self_dual_topology_only",
+            "caveat": "Graph-theoretically self-dual; under Oldest-First, guarantees topological coverage only, not bit-exact EdgeId-order equivalence."
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 1.0,
+            "defect_persistence": 0.0,
+            "light_cone_locality": 0.9696180555555556,
+            "manifold_geometry_bonus": 1.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 74.39236111111111
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.1244340277777776,
+            "longest_defect_life": 0,
+            "stable_defect_count": 0,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 14,
+            "r_front_end": 5,
+            "covered_ratio_end": 0.024305555555555556,
+            "mean_front_speed": 0.4,
+            "d_eff": 1.6850647118239268,
+            "r_squared": 0.999481743814114,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": false,
+          "final_state_hash_hex": "0x5d2a2d9402e74384",
+          "final_wl_hash_hex": "0x9f4f8def8cf5a79d"
+        },
+        {
+          "seed_name": "chorded-ring-120",
+          "reverse_closure": {
+            "kind": "self_dual_topology_only",
+            "caveat": "Graph-theoretically self-dual; under Oldest-First, guarantees topological coverage only, not bit-exact EdgeId-order equivalence."
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 1.0,
+            "defect_persistence": 0.0,
+            "light_cone_locality": 0.9635416666666666,
+            "manifold_geometry_bonus": 1.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 74.27083333333334
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.11317916666666637,
+            "longest_defect_life": 0,
+            "stable_defect_count": 0,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 14,
+            "r_front_end": 4,
+            "covered_ratio_end": 0.029166666666666667,
+            "mean_front_speed": 0.6,
+            "d_eff": 1.5413493300679837,
+            "r_squared": 0.9989969069181387,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": false,
+          "final_state_hash_hex": "0x1e59410e698bafe7",
+          "final_wl_hash_hex": "0x968c53087f3d6d7a"
+        },
+        {
+          "seed_name": "random-2out-150",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "random-2in-150"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 1.0,
+            "defect_persistence": 1.0,
+            "light_cone_locality": 0.8375,
+            "manifold_geometry_bonus": 0.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 81.75
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.14184666666666637,
+            "longest_defect_life": 1001,
+            "stable_defect_count": 6,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 78,
+            "r_front_end": 4,
+            "covered_ratio_end": 0.13,
+            "mean_front_speed": 0.8,
+            "d_eff": null,
+            "r_squared": null,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0x89ac6aa87648494f",
+          "final_wl_hash_hex": "0x9c89d7296ccf46ee"
+        },
+        {
+          "seed_name": "random-2in-150",
+          "reverse_closure": {
+            "kind": "paired_order_preserving",
+            "pair_name": "random-2out-150"
+          },
+          "stage1_passed": true,
+          "stage2_executed": true,
+          "passed_hard_gate": true,
+          "experiment_b_passed": true,
+          "experiment_d_passed": true,
+          "failure_reason": null,
+          "scores": {
+            "active_balance": 1.0,
+            "defect_persistence": 1.0,
+            "light_cone_locality": 0.9375,
+            "manifold_geometry_bonus": 0.0,
+            "causal_stability_bonus": 1.0,
+            "total_score": 83.75
+          },
+          "raw_metrics": {
+            "mean_active_saturation": 0.1474000000000004,
+            "longest_defect_life": 1001,
+            "stable_defect_count": 6,
+            "exp_b_executed": true,
+            "exp_b_passed_hard_gate": true,
+            "delta_e_end": 30,
+            "r_front_end": 4,
+            "covered_ratio_end": 0.05,
+            "mean_front_speed": 0.8,
+            "d_eff": null,
+            "r_squared": null,
+            "lcc_ratio": 1.0,
+            "tvd_mean": 0.0,
+            "final_active_node_ratio": 1.0,
+            "min_active_node_ratio": 1.0
+          },
+          "causal_logic_candidate": true,
+          "final_state_hash_hex": "0xf725a60c77d737d7",
+          "final_wl_hash_hex": "0x7dc4143a3f746843"
+        }
+      ]
+    }
+  ]
+}
