@@ -172,6 +172,10 @@ impl CausalHistory {
         }
     }
 
+    pub fn is_metrics_only(&self) -> bool {
+        matches!(self, Self::MetricsOnly)
+    }
+
     pub fn full_len(&self) -> u64 {
         match self {
             Self::Full { events, .. } => events.len() as u64,

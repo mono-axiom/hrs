@@ -13,7 +13,9 @@ use crate::config::{
 use crate::error::CoreError;
 use crate::hash::compute_state_hash;
 use crate::history::{CausalDagStats, CausalEventRecord, CausalHistory};
-use crate::matcher::{CandidateMatch, IncrementalMatcher};
+use crate::matcher::{
+    AdmittedMatch, CandidateMatch, GeneralSortedEntry, IncrementalMatcher, LiveEntries, SortedEntry,
+};
 use crate::prng::SplitMix64;
 use crate::snapshot::UniverseSnapshot;
 use crate::state::{EdgeProvenance, EdgeRecord, GraphState};
@@ -34,7 +36,11 @@ pub struct Universe {
     causal_stats: CausalDagStats,
     history: CausalHistory,
     matcher: IncrementalMatcher,
-    pending_added_edges: Vec<EdgeId>,
+    pending_added_edges: Vec<(EdgeId, u32)>,
+    admitted_buf: Vec<AdmittedMatch>,
+    claimed_stamp: Vec<u32>,
+    claim_epoch: u32,
+    shuffle_indices: Vec<u32>,
     needs_full_index_build: bool,
     cold_snapshot_rebuild: bool,
 }
@@ -58,13 +64,13 @@ impl Universe {
         let mut pending_added_edges = Vec::with_capacity(seed.edges().len());
         for (idx, &endpoints) in seed.edges().iter().enumerate() {
             let edge_id = EdgeId(idx as u64);
-            state.insert_edge_record(EdgeRecord {
+            let slot = state.insert_edge_record(EdgeRecord {
                 id: edge_id,
                 endpoints,
                 birth_depth: 0,
                 provenance: EdgeProvenance::Seed,
             });
-            pending_added_edges.push(edge_id);
+            pending_added_edges.push((edge_id, slot));
         }
 
         let prng_seed = match config.update_policy {
@@ -85,6 +91,10 @@ impl Universe {
             history,
             matcher,
             pending_added_edges,
+            admitted_buf: Vec::new(),
+            claimed_stamp: Vec::new(),
+            claim_epoch: 0,
+            shuffle_indices: Vec::new(),
             needs_full_index_build: false,
             cold_snapshot_rebuild: false,
         })
@@ -178,7 +188,7 @@ impl Universe {
                     edge.id, snapshot.next_event_id
                 )));
             }
-            state.insert_edge_record(EdgeRecord {
+            let _ = state.insert_edge_record(EdgeRecord {
                 id: edge.id,
                 endpoints: [u, v],
                 birth_depth: edge.birth_depth,
@@ -241,7 +251,9 @@ impl Universe {
             retention_mode,
             snapshot.next_event_id,
         );
-        let matcher = IncrementalMatcher::new(&rule);
+        let mut matcher = IncrementalMatcher::new(&rule);
+        // Mark uninitialized until the lazy cold rebuild runs so `remove_edge_slot` is a safe no-op.
+        matcher.mark_uninitialized();
 
         Ok(Self {
             rule,
@@ -254,6 +266,10 @@ impl Universe {
             history,
             matcher,
             pending_added_edges: Vec::new(),
+            admitted_buf: Vec::new(),
+            claimed_stamp: Vec::new(),
+            claim_epoch: 0,
+            shuffle_indices: Vec::new(),
             needs_full_index_build: true,
             cold_snapshot_rebuild: snapshot.step_count > 0,
         })
@@ -327,7 +343,9 @@ impl Universe {
         &mut self,
     ) -> Result<Vec<CandidateMatch>, MatchBudgetReason> {
         self.sync_matcher()?;
-        Ok(self.matcher.candidates().values().cloned().collect())
+        Ok(self
+            .matcher
+            .materialize_all_candidates(&self.state, &self.rule))
     }
 
     /// Creates an independent perturbed copy with a single non-self-loop edge
@@ -347,16 +365,20 @@ impl Universe {
         }
 
         let mut forked = self.clone();
-        forked.state.remove_edge(target_edge);
-        forked.matcher.remove_edge(target_edge);
-        forked.pending_added_edges.retain(|&id| id != target_edge);
+        if let Some((_removed, slot)) = forked.state.remove_edge(target_edge) {
+            forked.matcher.remove_edge_slot(slot);
+            debug_assert!(forked.matcher.is_edge_slot_empty(slot));
+        }
+        forked
+            .pending_added_edges
+            .retain(|&(id, _)| id != target_edge);
 
-        let flipped_id = forked.state.allocate_edge(
+        let (flipped_id, flipped_slot) = forked.state.allocate_edge_with_slot(
             [v, u],
             original.birth_depth,
             EdgeProvenance::ExternalPerturbation,
         )?;
-        forked.pending_added_edges.push(flipped_id);
+        forked.pending_added_edges.push((flipped_id, flipped_slot));
         Ok(forked)
     }
 
@@ -400,7 +422,7 @@ impl Universe {
             };
         }
 
-        if self.matcher.candidates().is_empty() {
+        if self.matcher.is_empty() {
             self.last_status = StepStatus::Frozen;
             return StepOutcome {
                 status: self.last_status,
@@ -412,80 +434,111 @@ impl Universe {
             };
         }
 
-        // Canonical Oldest-First ordering is guaranteed by BTreeMap<MatchKey, _>.
-        let mut ordered: Vec<CandidateMatch> =
-            self.matcher.candidates().values().cloned().collect();
-
-        if single_event {
-            let chosen = match self.config.update_policy {
-                UpdatePolicy::OldestFirst => ordered.swap_remove(0),
-                UpdatePolicy::SeededRandom { .. } => {
-                    let idx = self.prng.next_bounded_u64(ordered.len() as u64) as usize;
-                    ordered.swap_remove(idx)
-                }
-            };
-            ordered.clear();
-            ordered.push(chosen);
-        } else if matches!(self.config.update_policy, UpdatePolicy::SeededRandom { .. }) {
-            self.prng.shuffle(&mut ordered);
-        }
-
         let lhs_len = self.rule.lhs_edges().len() as u64;
         let rhs_len = self.rule.rhs_edges().len() as u64;
         let is_full = self.config.retention_mode == RetentionMode::Full;
-
-        let mut admitted: Vec<CandidateMatch> = Vec::new();
-        let mut claimed_edges: BTreeSet<EdgeId> = BTreeSet::new();
-        let mut projected_alive = alive_before;
+        let max_full_events = self.config.limits.max_full_event_log;
+        let e_hard = self.config.limits.e_hard;
         let mut projected_full_events = self.history.full_len();
         let mut edge_limit_hit = false;
         let mut event_log_limit_hit = false;
+        let mut admitted = core::mem::take(&mut self.admitted_buf);
+        admitted.clear();
+        let live_len = self.matcher.live_count();
 
-        for cand in ordered {
-            if cand
-                .key
-                .sorted_consumed_edges
-                .iter()
-                .any(|e| claimed_edges.contains(e))
-            {
-                continue;
-            }
-
-            if is_full && projected_full_events >= self.config.limits.max_full_event_log {
+        if single_event {
+            let chosen_idx = match self.config.update_policy {
+                UpdatePolicy::OldestFirst => 0,
+                UpdatePolicy::SeededRandom { .. } => {
+                    self.prng.next_bounded_u64(live_len as u64) as usize
+                }
+            };
+            if is_full && projected_full_events >= max_full_events {
                 event_log_limit_hit = true;
-                break;
+            } else {
+                let next_alive = alive_before.saturating_sub(lhs_len).saturating_add(rhs_len);
+                if next_alive > e_hard {
+                    edge_limit_hit = true;
+                } else {
+                    admitted.push(admitted_at_index(self.matcher.live_entries(), chosen_idx));
+                }
             }
+        } else {
+            let slot_cap = self.state.edge_slot_capacity();
+            if self.claimed_stamp.len() < slot_cap {
+                self.claimed_stamp.resize(slot_cap, 0);
+            }
+            self.claim_epoch = self.claim_epoch.wrapping_add(1);
+            if self.claim_epoch == 0 {
+                self.claimed_stamp.fill(0);
+                self.claim_epoch = 1;
+            }
+            let epoch = self.claim_epoch;
+            let mut ctx = SelectionCtx {
+                claimed_stamp: &mut self.claimed_stamp,
+                epoch,
+                lhs_len,
+                rhs_len,
+                alive_before,
+                e_hard,
+                is_full,
+                max_full_events,
+                projected_alive: alive_before,
+                projected_full_events: &mut projected_full_events,
+                claimed_count: 0,
+                edge_limit_hit: &mut edge_limit_hit,
+                event_log_limit_hit: &mut event_log_limit_hit,
+                admitted: &mut admitted,
+            };
 
-            let next_alive = projected_alive
-                .saturating_sub(lhs_len)
-                .saturating_add(rhs_len);
-            if next_alive > self.config.limits.e_hard {
-                edge_limit_hit = true;
-                break;
-            }
-
-            for &edge_id in &cand.key.sorted_consumed_edges {
-                claimed_edges.insert(edge_id);
-            }
-            projected_alive = next_alive;
-            if is_full {
-                projected_full_events = projected_full_events.saturating_add(1);
-            }
-            admitted.push(cand);
-
-            if single_event {
-                break;
+            match self.config.update_policy {
+                UpdatePolicy::OldestFirst => match self.matcher.live_entries() {
+                    LiveEntries::K1(entries) => select_disjoint_inline(entries, &mut ctx),
+                    LiveEntries::K2(entries) => select_disjoint_inline(entries, &mut ctx),
+                    LiveEntries::K3(entries) => select_disjoint_inline(entries, &mut ctx),
+                    LiveEntries::K4(entries) => select_disjoint_inline(entries, &mut ctx),
+                    LiveEntries::General(entries) => select_disjoint_general(entries, &mut ctx),
+                },
+                UpdatePolicy::SeededRandom { .. } => {
+                    let count_u32 = u32::try_from(live_len).expect("candidate count u32 overflow");
+                    self.shuffle_indices.clear();
+                    self.shuffle_indices.extend(0..count_u32);
+                    // Must shuffle the full canonical Oldest-First index slice (INV-04).
+                    self.prng.shuffle(&mut self.shuffle_indices);
+                    match self.matcher.live_entries() {
+                        LiveEntries::K1(entries) => {
+                            select_disjoint_indexed_inline(entries, &self.shuffle_indices, &mut ctx)
+                        }
+                        LiveEntries::K2(entries) => {
+                            select_disjoint_indexed_inline(entries, &self.shuffle_indices, &mut ctx)
+                        }
+                        LiveEntries::K3(entries) => {
+                            select_disjoint_indexed_inline(entries, &self.shuffle_indices, &mut ctx)
+                        }
+                        LiveEntries::K4(entries) => {
+                            select_disjoint_indexed_inline(entries, &self.shuffle_indices, &mut ctx)
+                        }
+                        LiveEntries::General(entries) => select_disjoint_indexed_general(
+                            entries,
+                            &self.shuffle_indices,
+                            &mut ctx,
+                        ),
+                    }
+                    self.shuffle_indices.clear();
+                }
             }
         }
 
         let truncated_batch = edge_limit_hit || event_log_limit_hit;
         let mut events_applied: u64 = 0;
 
-        for cand in admitted {
-            self.apply_match(&cand, next_step_index)
+        for cand in &admitted {
+            self.apply_match(cand, next_step_index)
                 .expect("checked ID/counter bounds");
             events_applied = events_applied.saturating_add(1);
         }
+        admitted.clear();
+        self.admitted_buf = admitted;
 
         if events_applied > 0 {
             self.step_count = self.step_count.saturating_add(1);
@@ -516,20 +569,57 @@ impl Universe {
         }
     }
 
-    fn apply_match(&mut self, cand: &CandidateMatch, step_index: u64) -> Result<(), CoreError> {
-        let mut max_parent_depth: u64 = 0;
-        let mut parent_event_set = BTreeSet::new();
+    fn apply_match(&mut self, admitted: &AdmittedMatch, step_index: u64) -> Result<(), CoreError> {
+        let ordered_slots = admitted.ordered_edge_slots();
+        let lhs_edges = self.rule.lhs_edges();
+        let k = lhs_edges.len();
+        let var_count = self.rule.lhs_var_count() as usize;
+        let metrics_only = self.history.is_metrics_only();
 
-        for &edge_id in &cand.key.ordered_lhs_edges {
-            let rec = self
-                .state
-                .edge(edge_id)
-                .expect("admitted consumed edge must be alive");
+        let mut bindings_stack = [NodeId(0); 8];
+        let mut bindings_heap = Vec::new();
+        let var_bindings: &mut [NodeId] = if var_count <= bindings_stack.len() {
+            &mut bindings_stack[..var_count]
+        } else {
+            bindings_heap.resize(var_count, NodeId(0));
+            bindings_heap.as_mut_slice()
+        };
+
+        let mut consumed_stack = [EdgeId(0); 4];
+        let mut consumed_heap = Vec::new();
+        let consumed_ids: &mut [EdgeId] = if k <= consumed_stack.len() {
+            &mut consumed_stack[..k]
+        } else {
+            consumed_heap.resize(k, EdgeId(0));
+            consumed_heap.as_mut_slice()
+        };
+
+        let mut max_parent_depth: u64 = 0;
+        let mut parent_stack = [EventId(0); 4];
+        let mut parent_stack_len = 0_usize;
+        let mut parent_set_heap: Option<BTreeSet<EventId>> = if k > parent_stack.len() {
+            Some(BTreeSet::new())
+        } else {
+            None
+        };
+
+        // Read all consumed edge records strictly in `ordered_lhs_edges` order before mutating.
+        for (lhs_idx, &[u_var, v_var]) in lhs_edges.iter().enumerate() {
+            let rec = *self.state.edge_by_slot(ordered_slots[lhs_idx]);
+            consumed_ids[lhs_idx] = rec.id;
+            var_bindings[u_var as usize] = rec.endpoints[0];
+            var_bindings[v_var as usize] = rec.endpoints[1];
+
             if rec.birth_depth > max_parent_depth {
                 max_parent_depth = rec.birth_depth;
             }
             if let EdgeProvenance::Event(parent_id) = rec.provenance {
-                parent_event_set.insert(parent_id);
+                if let Some(ref mut set) = parent_set_heap {
+                    set.insert(parent_id);
+                } else if !parent_stack[..parent_stack_len].contains(&parent_id) {
+                    parent_stack[parent_stack_len] = parent_id;
+                    parent_stack_len += 1;
+                }
             }
         }
 
@@ -538,56 +628,94 @@ impl Universe {
             .ok_or(CoreError::Overflow("birth_depth"))?;
         let event_id = self.state.allocate_event_id()?;
 
-        // Consume LHS edges and reclaim dead-edge storage immediately.
-        for &edge_id in &cand.key.ordered_lhs_edges {
-            self.state.remove_edge(edge_id);
-            self.matcher.remove_edge(edge_id);
+        // Consume ALL LHS edges and clear their matcher indices BEFORE allocating any RHS edge
+        // so freed EdgeSlots are always empty before reuse.
+        for &edge_id in &*consumed_ids {
+            let (_rec, slot) = self
+                .state
+                .remove_edge(edge_id)
+                .expect("admitted consumed edge must be alive");
+            self.matcher.remove_edge_slot(slot);
+            debug_assert!(self.matcher.is_edge_slot_empty(slot));
         }
 
         // Allocate new nodes strictly in `new_vars` declaration order (INV-04).
         let new_var_count = self.rule.new_var_count() as usize;
-        let mut created_nodes = Vec::with_capacity(new_var_count);
-        for _ in 0..new_var_count {
-            created_nodes.push(self.state.allocate_node()?);
-        }
+        let mut created_nodes_stack = [NodeId(0); 4];
+        let mut created_nodes_vec = if !metrics_only || new_var_count > created_nodes_stack.len() {
+            Vec::with_capacity(new_var_count)
+        } else {
+            Vec::new()
+        };
+        let use_node_stack = metrics_only && new_var_count <= created_nodes_stack.len();
+        let created_nodes_slice: &[NodeId] = if use_node_stack {
+            for slot in created_nodes_stack.iter_mut().take(new_var_count) {
+                *slot = self.state.allocate_node()?;
+            }
+            &created_nodes_stack[..new_var_count]
+        } else {
+            for _ in 0..new_var_count {
+                created_nodes_vec.push(self.state.allocate_node()?);
+            }
+            created_nodes_vec.as_slice()
+        };
 
         // Allocate new edges strictly in `rhs` declaration order (INV-04).
         // Defer entering them into the matcher until the next step (batch sync isolation).
         let rhs_edges = self.rule.rhs_edges();
-        let mut created_edges = Vec::with_capacity(rhs_edges.len());
+        let mut created_edges = if metrics_only {
+            Vec::new()
+        } else {
+            Vec::with_capacity(rhs_edges.len())
+        };
         for &[u_ep, v_ep] in rhs_edges {
-            let u = resolve_endpoint(u_ep, &cand.var_bindings, &created_nodes);
-            let v = resolve_endpoint(v_ep, &cand.var_bindings, &created_nodes);
-            let new_edge_id = self.state.allocate_edge(
+            let u = resolve_endpoint(u_ep, var_bindings, created_nodes_slice);
+            let v = resolve_endpoint(v_ep, var_bindings, created_nodes_slice);
+            let (new_edge_id, new_edge_slot) = self.state.allocate_edge_with_slot(
                 [u, v],
                 new_birth_depth,
                 EdgeProvenance::Event(event_id),
             )?;
-            created_edges.push(new_edge_id);
-            self.pending_added_edges.push(new_edge_id);
+            if !metrics_only {
+                created_edges.push(new_edge_id);
+            }
+            self.pending_added_edges.push((new_edge_id, new_edge_slot));
         }
 
         // Decision B: deduplicated (parent_id -> event_id) count matches Full DAG 1:1.
-        let parent_events: Vec<EventId> = parent_event_set.into_iter().collect();
+        let parent_count = match parent_set_heap {
+            Some(ref set) => set.len() as u64,
+            None => parent_stack_len as u64,
+        };
         self.causal_stats
-            .record_event(new_birth_depth, parent_events.len() as u64)?;
+            .record_event(new_birth_depth, parent_count)?;
 
-        self.history.push_event(CausalEventRecord {
-            id: event_id,
-            step_index,
-            consumed_edges: cand.key.ordered_lhs_edges.clone(),
-            created_edges,
-            created_nodes,
-            parent_events,
-            birth_depth: new_birth_depth,
-        });
+        if !metrics_only {
+            let parent_events: Vec<EventId> = match parent_set_heap {
+                Some(set) => set.into_iter().collect(),
+                None => {
+                    let slice = &mut parent_stack[..parent_stack_len];
+                    slice.sort_unstable();
+                    slice.to_vec()
+                }
+            };
+            self.history.push_event(CausalEventRecord {
+                id: event_id,
+                step_index,
+                consumed_edges: consumed_ids.to_vec(),
+                created_edges,
+                created_nodes: created_nodes_vec,
+                parent_events,
+                birth_depth: new_birth_depth,
+            });
+        }
 
         Ok(())
     }
 
     fn sync_matcher(&mut self) -> Result<(), MatchBudgetReason> {
         if self.needs_full_index_build {
-            let all_edges: Vec<EdgeId> = self.state.iter_alive_edge_ids().collect();
+            let all_edges: Vec<(EdgeId, u32)> = self.state.iter_alive_edge_entries().collect();
             let backtrack_budget = if self.cold_snapshot_rebuild {
                 self.config
                     .limits
@@ -612,6 +740,7 @@ impl Universe {
         }
 
         if self.pending_added_edges.is_empty() {
+            self.matcher.compact_dead_if_needed();
             return Ok(());
         }
 
@@ -654,6 +783,158 @@ impl Universe {
             max_total_degree: view.max_total_degree(),
             causal_stats: *view.causal_stats(),
             state_hash: view.state_hash(),
+        }
+    }
+}
+
+struct SelectionCtx<'a> {
+    claimed_stamp: &'a mut [u32],
+    epoch: u32,
+    lhs_len: u64,
+    rhs_len: u64,
+    alive_before: u64,
+    e_hard: u64,
+    is_full: bool,
+    max_full_events: u64,
+    projected_alive: u64,
+    projected_full_events: &'a mut u64,
+    claimed_count: u64,
+    edge_limit_hit: &'a mut bool,
+    event_log_limit_hit: &'a mut bool,
+    admitted: &'a mut Vec<AdmittedMatch>,
+}
+
+#[inline]
+fn admitted_at_index(live: LiveEntries<'_>, idx: usize) -> AdmittedMatch {
+    match live {
+        LiveEntries::K1(entries) => AdmittedMatch::from_inline(entries[idx].ordered_edge_slots),
+        LiveEntries::K2(entries) => AdmittedMatch::from_inline(entries[idx].ordered_edge_slots),
+        LiveEntries::K3(entries) => AdmittedMatch::from_inline(entries[idx].ordered_edge_slots),
+        LiveEntries::K4(entries) => AdmittedMatch::from_inline(entries[idx].ordered_edge_slots),
+        LiveEntries::General(entries) => AdmittedMatch::General {
+            ordered_edge_slots: entries[idx].ordered_edge_slots.clone(),
+        },
+    }
+}
+
+#[inline]
+fn try_admit_inline<const K: usize>(
+    ordered_edge_slots: [u32; K],
+    ctx: &mut SelectionCtx<'_>,
+) -> bool {
+    let mut i = 0;
+    while i < K {
+        if ctx.claimed_stamp[ordered_edge_slots[i] as usize] == ctx.epoch {
+            return true;
+        }
+        i += 1;
+    }
+
+    if ctx.is_full && *ctx.projected_full_events >= ctx.max_full_events {
+        *ctx.event_log_limit_hit = true;
+        return false;
+    }
+
+    let next_alive = ctx
+        .projected_alive
+        .saturating_sub(ctx.lhs_len)
+        .saturating_add(ctx.rhs_len);
+    if next_alive > ctx.e_hard {
+        *ctx.edge_limit_hit = true;
+        return false;
+    }
+
+    let mut j = 0;
+    while j < K {
+        ctx.claimed_stamp[ordered_edge_slots[j] as usize] = ctx.epoch;
+        j += 1;
+    }
+    ctx.claimed_count = ctx.claimed_count.saturating_add(ctx.lhs_len);
+    ctx.projected_alive = next_alive;
+    if ctx.is_full {
+        *ctx.projected_full_events = ctx.projected_full_events.saturating_add(1);
+    }
+    ctx.admitted
+        .push(AdmittedMatch::from_inline(ordered_edge_slots));
+
+    // Stop early once fewer than `lhs_len` unclaimed edges remain.
+    ctx.alive_before.saturating_sub(ctx.claimed_count) >= ctx.lhs_len
+}
+
+fn select_disjoint_inline<const K: usize>(entries: &[SortedEntry<K>], ctx: &mut SelectionCtx<'_>) {
+    for entry in entries {
+        if !try_admit_inline(entry.ordered_edge_slots, ctx) {
+            break;
+        }
+    }
+}
+
+fn select_disjoint_indexed_inline<const K: usize>(
+    entries: &[SortedEntry<K>],
+    indices: &[u32],
+    ctx: &mut SelectionCtx<'_>,
+) {
+    for &idx in indices {
+        if !try_admit_inline(entries[idx as usize].ordered_edge_slots, ctx) {
+            break;
+        }
+    }
+}
+
+#[inline]
+fn try_admit_general(ordered_edge_slots: &[u32], ctx: &mut SelectionCtx<'_>) -> bool {
+    if ordered_edge_slots
+        .iter()
+        .any(|&slot| ctx.claimed_stamp[slot as usize] == ctx.epoch)
+    {
+        return true;
+    }
+
+    if ctx.is_full && *ctx.projected_full_events >= ctx.max_full_events {
+        *ctx.event_log_limit_hit = true;
+        return false;
+    }
+
+    let next_alive = ctx
+        .projected_alive
+        .saturating_sub(ctx.lhs_len)
+        .saturating_add(ctx.rhs_len);
+    if next_alive > ctx.e_hard {
+        *ctx.edge_limit_hit = true;
+        return false;
+    }
+
+    for &slot in ordered_edge_slots {
+        ctx.claimed_stamp[slot as usize] = ctx.epoch;
+    }
+    ctx.claimed_count = ctx.claimed_count.saturating_add(ctx.lhs_len);
+    ctx.projected_alive = next_alive;
+    if ctx.is_full {
+        *ctx.projected_full_events = ctx.projected_full_events.saturating_add(1);
+    }
+    ctx.admitted.push(AdmittedMatch::General {
+        ordered_edge_slots: ordered_edge_slots.to_vec(),
+    });
+
+    ctx.alive_before.saturating_sub(ctx.claimed_count) >= ctx.lhs_len
+}
+
+fn select_disjoint_general(entries: &[GeneralSortedEntry], ctx: &mut SelectionCtx<'_>) {
+    for entry in entries {
+        if !try_admit_general(&entry.ordered_edge_slots, ctx) {
+            break;
+        }
+    }
+}
+
+fn select_disjoint_indexed_general(
+    entries: &[GeneralSortedEntry],
+    indices: &[u32],
+    ctx: &mut SelectionCtx<'_>,
+) {
+    for &idx in indices {
+        if !try_admit_general(&entries[idx as usize].ordered_edge_slots, ctx) {
+            break;
         }
     }
 }
