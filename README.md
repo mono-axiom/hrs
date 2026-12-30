@@ -4,7 +4,7 @@
 
 ## 目前狀態
 
-- **階段：** Phase 1.0–1.3 完工（全 6-Crate Workspace ＋ 全量雙軌探索與 6+1 策展定案，準備 **`v0.1.0`** 封版）
+- **版本／階段：** **`v0.1.0`**（Phase 1.0–1.3 完工：全 6-Crate Workspace ＋ 全量雙軌探索與 6+1 策展定案）
 - **規格基線：** `v1.0-frozen` / tag `spec-v1.0-frozen`（[docs/WHITEPAPER.md](docs/WHITEPAPER.md)）
 - **策展精選：** 6 條主發現池核心宇宙 ＋ 1 條純邊反轉機制對照組（[docs/CURATION_V0_1.md](docs/CURATION_V0_1.md)、[examples/v0.1-curated-atlas.json](examples/v0.1-curated-atlas.json)）
 - **授權條款：** `MIT OR Apache-2.0`

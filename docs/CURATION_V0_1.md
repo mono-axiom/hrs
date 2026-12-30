@@ -16,7 +16,7 @@
 | 平行執行設定 | `4 vCPU` / `--threads 4`（`hrs-search` 確定性平行歸併，結果與 `--threads 1` 位元一致） |
 | 探索指令 | `./target/release/hrs-cli search --track both --out-dir out/v0.1-full-discovery --threads 4` |
 | 全量雙軌總耗時 | **`227.911s`（約 3 分 48 秒）**（保守軌 `220.94s`、受限膨脹軌 `6.96s`） |
-| Schema / 資源檔位 | `schema_version: 1.0.0`｜標準平衡檔位（預設 `E_warm=300`、`E_hard=5000`、`stage1_batches=200`） |
+| Schema / 資源檔位 | `schema_version: 1.0.0`｜標準平衡檔位（預設 `E_warm=2,000`、`E_hard=20,000`、`stage1_batches=200`） |
 | `exit_gate` 結論 | **`gate_met = true`**（`min_exit_candidates = 3`）、**`exhausted_all_pools = false`**（未觸發任何 Fallback） |
 | Discovery 通過數 | 守恆軌 **`267`** + 受限膨脹軌 **`13`** = 合計 **`280`**（不含 Control） |
 | 含 Control 總通過數 | 守恆軌 **`275`**（含 `baseline_control` `8`）+ 受限膨脹軌 **`13`** = 合計 **`288`** |
