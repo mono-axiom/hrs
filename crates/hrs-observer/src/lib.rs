@@ -39,5 +39,7 @@ pub use layout::{
     observer_node_hash, private_node_jitter,
 };
 pub use presets::{ObserverPreset, builtin_presets, builtin_sample_atlas, default_preset};
-pub use session::{BannerKind, JsonImportKind, ObserverSession, StatusBanner};
+pub use session::{
+    BannerKind, JsonImportKind, ObserverSession, ProbeOrigin, StatusBanner, UniverseSource,
+};
 pub use ui::ObserverApp;
