@@ -31,6 +31,7 @@ impl CanonicalHasher {
     }
 
     /// Absorbs raw bytes in order.
+    #[inline]
     pub fn write_bytes(&mut self, bytes: &[u8]) {
         for &byte in bytes {
             self.state ^= u64::from(byte);
@@ -39,17 +40,29 @@ impl CanonicalHasher {
     }
 
     /// Absorbs a single byte tag.
+    #[inline]
     pub fn write_u8(&mut self, value: u8) {
         self.write_bytes(&[value]);
     }
 
     /// Absorbs a `u64` in explicit little-endian byte order and applies `SplitMix64::mix64`.
+    #[inline]
     pub fn write_u64(&mut self, value: u64) {
-        self.write_bytes(&value.to_le_bytes());
-        self.state = SplitMix64::mix64(self.state);
+        let bytes = value.to_le_bytes();
+        let mut s = self.state;
+        s = (s ^ u64::from(bytes[0])).wrapping_mul(FNV_PRIME);
+        s = (s ^ u64::from(bytes[1])).wrapping_mul(FNV_PRIME);
+        s = (s ^ u64::from(bytes[2])).wrapping_mul(FNV_PRIME);
+        s = (s ^ u64::from(bytes[3])).wrapping_mul(FNV_PRIME);
+        s = (s ^ u64::from(bytes[4])).wrapping_mul(FNV_PRIME);
+        s = (s ^ u64::from(bytes[5])).wrapping_mul(FNV_PRIME);
+        s = (s ^ u64::from(bytes[6])).wrapping_mul(FNV_PRIME);
+        s = (s ^ u64::from(bytes[7])).wrapping_mul(FNV_PRIME);
+        self.state = SplitMix64::mix64(s);
     }
 
     /// Finalizes and returns the 64-bit canonical digest.
+    #[inline]
     #[must_use]
     pub const fn finish(self) -> u64 {
         SplitMix64::mix64(self.state)
